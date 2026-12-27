@@ -44,6 +44,14 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await p.click('[data-tab=friends]'); await p.click('.seg [data-tab=shop]'); await shot('a10-free'); await wide('free'); const pts = (await store()).pts; await p.click('[data-act=freepull]'); s = await store(); assert.equal(s.free, 3); assert.equal(s.pts, pts);
   // 다음 날(화요일): 수학 던전이 열리고 탑은 1층부터
   await p.clock.setSystemTime(new Date('2026-12-29T10:00:00+09:00')); await p.goto(url + '#dungeon'); await p.reload(); await p.waitForSelector('.week'); assert((await p.textContent('.dun h1')).includes('수학')); assert.equal(await p.locator('[data-act=dun]').count(), 1); await p.click('.seg [data-tab=tower]'); assert((await p.textContent('[data-act=climb]')).includes('1층부터')); assert((await store()).tower.best === 12);
+  // 학년을 바꿔도 오늘의 출석, 미션, 던전, 탑은 그대로. 새 학년에 없는 과목 미션만 바뀐다
+  const change = async g => { await p.click('[data-act=setup]'); await p.click(`[data-g="${g}"]`); await p.click('[data-act=begin]'); await p.waitForSelector('.tabs'); return store(); }, td = '2026-12-29';
+  await put(p, { grade: 4, att: 3, dun: { d: td, n: 2 }, tower: { d: td, f: 4, over: 1, help: 0, best: 12, q: null }, today: { d: td, c: { egg: 1, soc: 3, n: 7 }, list: ['egg', 'dun', 'soc', 'sci', 'many'], got: ['egg', 'soc'], box: 0, att: 1 } }); await p.goto(url + '#mission'); const old = await store();
+  for (const g of [1, 5, 2, 4]) {
+    s = await change(g); assert.equal(s.grade, g); assert.deepEqual([s.today.att, s.today.got, s.today.c, s.att, s.mon, s.dun, s.tower.f, s.tower.over, s.pts], [1, ['egg', 'soc'], old.today.c, 3, old.mon, old.dun, old.tower.f, old.tower.over, old.pts]);
+    assert.equal(new Set(s.today.list).size, 5); assert(!s.today.list.includes('sci') && s.today.list.includes('soc')); await p.goto(url + '#mission'); await p.waitForSelector('.quests'); assert(await p.isDisabled('[data-act=stamp]')); assert.equal(await p.locator('[data-act=claim]').count(), 0);
+  }
+  await shot('a11-grade');
   // 모든 학년, 주말
   await p.clock.setSystemTime(new Date('2027-01-02T10:00:00+09:00')); for (const g of [1, 3, 6]) { await put(p, { grade: g, dun: { d: '', n: 0 }, tower: { d: '', f: 0, over: 0, help: 0, best: 0, q: null } }); await p.goto(url + '#dungeon'); await p.waitForSelector('.week'); assert((await p.textContent('.dun h1')).includes('모든')); await p.click('[data-act=dun]'); await p.waitForSelector('.say'); await leave(); await p.click('.seg [data-tab=tower]'); await p.click('[data-act=climb]'); await solve(await now(), true); await p.click('[data-act=next]'); await leave(); }
   assert.deepEqual(errs, []); console.log('던전과 탑 통과'); await b.close(); srv.close();

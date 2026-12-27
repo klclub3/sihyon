@@ -50,6 +50,11 @@ function towerQ(g, floor, prev, seen) {
   const l = Math.min(18, towerLv(g, floor)), subs = l < 7 ? ['kor', 'math', ...(g < 3 ? ['int'] : [])] : g < 3 ? ['kor', 'math', 'soc', 'sci'] : ['kor', 'math', 'soc', 'sci', 'eng'];
   return atLevel(pick(subs.filter(s => s !== prev)), l, 1, seen, new Set())[0] || atLevel('math', l, 1, seen, new Set())[0];
 }
+// 학년을 바꿔도 오늘의 미션은 그대로 둔다. 새 학년에 없는 과목 미션만, 아직 못 마쳤으면 다른 공부 미션으로 바꾼다
+function refitMissions(t, g) {
+  const can = [...subjectsOf(g), 'eng'], done = m => t.got.includes(m) || (t.c[MISSIONS[m][1]] || 0) >= MISSIONS[m][2];
+  t.list.forEach((m, i) => { if (!SUBJ[m] || can.includes(m) || done(m)) return; const L = ['kor', 'math', 'eng', 'solo', 'hard'].filter(x => !t.list.includes(x)); t.list[i] = L.find(x => !done(x)) || L[0]; });
+}
 // 오늘의 미션 다섯 개: 알 깨기와 요일 던전은 늘 있고, 공부 두 개와 놀이 한 개를 고른다
 function pickMissions(g, wrongs, needs) {
   const study = [...subjectsOf(g), ...(g < 3 ? ['eng'] : []), 'solo', 'hard', ...(wrongs > 2 ? ['again'] : [])], fun = ['many', 'combo', 'up', 'boss', 'quest', 'tow'];
