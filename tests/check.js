@@ -1,5 +1,5 @@
 // 실행: node tests/check.js  — 모든 문제의 형식과 수학 정답을 검사합니다.
-const { picSet, picQ, endless, abcSet, abcCards, ABC, PICS, MATH, TIER, bankQuestions, subjectsOf, dailySet, mixSet, draw, topicsOf, topicSet, baseLv, clampLv, quick } = require('../js/questions.js');
+const { mathQ, picSet, picQ, endless, abcSet, abcCards, ABC, PICS, MATH, TIER, bankQuestions, subjectsOf, dailySet, mixSet, draw, topicsOf, topicSet, baseLv, clampLv, quick } = require('../js/questions.js');
 let bad = 0, count = 0;
 const fail = (m, q) => { bad++; if (bad < 20) console.log('문제 있음:', m, JSON.stringify(q)); };
 const val = s => { // '1{2/3}' → 숫자
@@ -50,6 +50,12 @@ for (const s in PICS) for (const g in PICS[s]) for (const [name, tr] of PICS[s][
 for (let g = 1; g <= 6; g++) for (let i = 0; i < 40; i++) { const p = picSet(g, 10), e = endless(g * 3 - 2, 10); if (p.length !== 10 || p.some(q => !q.art)) fail('그림 모음', p.length); if (e.length !== 10) fail('끝없는 수학', e.length); }
 for (const g of [1, 2]) ABC[g].forEach((_, i) => { for (let k = 0; k < 30; k++) { const q = abcSet(g, i + 1, [], {}); if (q.length !== 5 || new Set(q.map(x => x.q)).size !== 5) fail('첫걸음 문제 수', [g, i + 1]); } const c = abcCards(g, i + 1); if (c.length < 5 || c.some(x => !x[0] || !x[2] || x[1] === undefined)) fail('첫걸음 카드', [g, i + 1, c[0]]); if (process.argv[2]) console.log('카드', g, i + 1, c.length, JSON.stringify(c.slice(0, 2))); });
 console.log(`원본과 같은 문제 ${same}개, 새 수학 검산 ${calc}개, 그림 문제 ${pics}가지`);
+// 음성: 기호나 숫자 조사를 잘못 읽지 않는지 모든 문제로 확인
+const { sayText } = require('../js/say.js'); let said = 0;
+for (const [a, b] of [['4 − 2 = □', '사 빼기 이는 얼마일까요?'], ['4 - 2 = □', '사 빼기 이는 얼마일까요?'], ['4-2 = □', '사 빼기 이는 얼마일까요?'], ['2 + □ = 10', '이 더하기 네모는 십'], ['(9 + 2) × 3 = □', '괄호 열고 구 더하기 이 괄호 닫고 곱하기 삼은 얼마일까요?'], ['{9/10}을 소수로 나타내면?', '십분의 구를 소수로 나타내면?'], ['5.14 - 3.42 = □', '오 점 일사 빼기 삼 점 사이는 얼마일까요?'], ['5 : 6로 나눌 때', '오 대 육으로 나눌 때'], ['11 cm²는 몇 mm²일까요?', '십일 제곱센티미터는 몇 제곱밀리미터일까요?'], ['71,500원은', '71500원은'], ['3·1 운동은', '삼일 운동은']]) if (sayText(a) !== b) fail('음성', [a, sayText(a), b]);
+const say = q => { said++; const t = sayText(q.q); if (!t || /[^가-힣ㄱ-ㅣ0-9a-zA-Z\s.,?!]|undefined|NaN/.test(t)) fail('음성에 기호가 남음', [q.q, t]); if (/(^|[^가-힣])-|−|\d\s?-\s?\d/.test(q.q) && q.s === 'math' && !t.includes('빼기')) fail('빼기를 안 읽음', [q.q, t]); };
+for (let g = 1; g <= 6; g++) { for (const s of ['kor', 'math', 'int', 'soc', 'sci']) bankQuestions(s, g).forEach(say); for (let i = 0; i < 30; i++) MATH[g].forEach((_, k) => say({ ...mathQ(g, k), s: 'math' })); for (const s in PICS) for (const x of PICS[s][g] || []) for (let i = 0; i < 20; i++) if (s !== 'eng') say(picQ(s, g, 0, x[0])); }
+console.log(`음성으로 읽어 본 문제 ${said}개`);
 // 주제: 모든 문제에 이름이 있고, 주제마다 공부할 문제가 나오는지. 틀린 보기마다 설명이 있는지
 let topics = 0;
 for (let g = 1; g <= 6; g++) {

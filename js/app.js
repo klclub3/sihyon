@@ -138,7 +138,7 @@ let talking = null;
 function speak(q) {
   try {
     speechSynthesis.cancel();
-    const t = q.s === 'eng' && q.en || q.q.replace(/\{(\d+)\/(\d+)\}/g, '$2분의 $1').replace(/□/g, ' 네모 ').replace(/ - /g, ' 빼기 ').replace(/\+/g, ' 더하기 ').replace(/×/g, ' 곱하기 ').replace(/÷/g, ' 나누기 ').replace(/=/g, ' 은 ');
+    const t = q.s === 'eng' && q.en || sayText(q.q);
     const u = new SpeechSynthesisUtterance(t); u.lang = q.s === 'eng' && q.en ? 'en-US' : 'ko-KR'; u.rate = q.en && S.grade < 3 ? .76 : .9; hush(12000); u.onend = u.onerror = () => { if (talking === u) hush(0); }; talking = u; speechSynthesis.speak(u);
   } catch { }
 }
@@ -612,7 +612,7 @@ claim(b) { const m = b.dataset.m; if (!ready(m)) return; today().got.push(m); pr
     if (S.items.includes(i)) { if (S.wear[slot] === i) delete S.wear[slot]; else S.wear[slot] = i; save(); again(); return beep('wear'); }
     if (!price) return modal(`${itemArt(i)}<h2>${name}</h2><p>모험에서 ${REGIONS.find(x => x[7] === i)[0]}의 대장을 이기면 받을 수 있어요.</p>${btn('stay', '알겠어요')}`);
     if (S.pts < price) return modal(`${itemArt(i)}<h2>별이 ${comma(price - S.pts)}개 더 필요해요</h2><p>문제를 풀거나 미션을 하면 별을 모을 수 있어요.</p>${btn('stay', '알겠어요')}`);
-    modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${price}개로 살까요? 지금 별이 ${comma(S.pts)}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
+    modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${comma(price)}개로 살까요? 지금 별이 ${comma(S.pts)}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
   },
   buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || !price || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep('wear'); },
   ticket(b) { const k = b.dataset.k, [name, price] = TICKETS[k]; modal(`${ticketArt(k)}<h2>${name}</h2><p>별 ${comma(price)}개로 바꿀까요?<br>바꾸면 별이 ${comma(S.pts - price)}개 남아요.</p>${btn('buyticket', `바꾸기 ${stars(price)}`, 'gold', `data-k="${k}"`)}${btn('stay', '더 모을래요', 'line')}`); },

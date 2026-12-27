@@ -151,6 +151,11 @@ function josa(w, j) {
   const c = w.replace(/\([^)]*\)/g, '').replace(/[^가-힣]/g, '').slice(-1).charCodeAt(0), b = c ? (c - 44032) % 28 > 0 : false;
   return { 은: b ? '은' : '는', 는: b ? '은' : '는', 를: b ? '을' : '를', 을: b ? '을' : '를', 라고: b ? '이라고' : '라고', 이: b ? '이' : '가', 가: b ? '이' : '가', 와: b ? '과' : '와', 라는: b ? '이라는' : '라는' }[j];
 }
+// 화면 글에서 숫자와 분수 뒤의 조사를 읽는 소리에 맞춘다: {9/10}을 → {9/10}를, 3로 → 3으로, 8와(과) → 8과
+const JO = { 은: '은는', 는: '은는', 을: '을를', 를: '을를', 이: '이가', 가: '이가', 과: '과와', 와: '과와', 으로: '으로,로', 로: '으로,로' };
+const numJosa = t => t.replace(/(\{(\d+)\/\d+\}|\d+)(은\(는\)|을\(를\)|이\(가\)|와\(과\)|과\(와\)|(?:으로|[은는을를이가과와로])(?![가-힣(]))/g, (m, n, top, j) => {
+  const d = (top || n).slice(-1), k = j.includes('(') ? j[0] : j; return n + (/로/.test(k) ? '036'.includes(d) ? '으로' : '로' : JO[k]['013678'.includes(d) ? 0 : 1]);
+});
 // '저녁'과 '저녁 식사', '큰'과 '키가 큰'처럼 헷갈리는 뜻은 한 문제에 같이 넣지 않는다
 const alike = (a, b) => a.includes(b) || b.includes(a) || a.slice(0, 2) === b.slice(0, 2);
 // 문제은행 한 학년을 과목별로 정리해 둔다. 줄 모양은 tools/build-bank.js 참고
@@ -160,7 +165,7 @@ function shelf(g) {
   const out = SHELF[g] = {}, about = {}; // about: 틀린 보기가 무엇인지 알려 줄 때 쓸, 그 말이 정답인 문제의 풀이
   for (const [id, s, tp, st, tr, t, q, a, o, e, en, k] of BANKS[g]) {
     if (k) OLDKEY[id] = k;
-    (out[s] ||= []).push({ id, s, tp, st, tr, t, q, a, ...(t === 'num' ? {} : { o: o || a.split(' ') }), e, ...(en ? { en } : {}) });
+    (out[s] ||= []).push({ id, s, tp, st, tr, t, q: s === 'math' ? numJosa(q) : q, a, ...(t === 'num' ? {} : { o: o || a.split(' ') }), e: s === 'math' ? numJosa(e) : e, ...(en ? { en } : {}) });
     if (s !== 'math' && t === 'mc' && !/^\d|개념|글자|자음$|모음|받침|순서|완성/.test(tp + a)) (about[s + tp] ||= {})[a] = e;
   }
   for (const s in out) for (const q of out[s]) if (q.t === 'mc') {
@@ -196,7 +201,7 @@ const LOW = { soc: 7, sci: 7, eng: 7 }, HIGH = { int: 6 };
 const clampLv = (s, l) => Math.min(HIGH[s] || 18, Math.max(LOW[s] || 1, l));
 const baseLv = (s, g) => clampLv(s, g * 3 - 2);
 const lvName = l => `${Math.ceil(l / 3)}학년 ${['기본', '응용', '심화'][(l - 1) % 3]}`;
-const mathQ = (g, i) => { const q = MATH[g][i](); q.id = `math${g}:${q.q}${q.art ? JSON.stringify(q.art) : ''}${q.t === 'mc' && !/\d/.test(q.q) ? [...q.o].sort() : ''}`; /* '가장 큰 수는?'은 보기까지 같아야 같은 문제 */ q.tp = topicsOf(g)[i]; return q; };
+const mathQ = (g, i) => { const q = MATH[g][i](); q.id = `math${g}:${q.q}${q.art ? JSON.stringify(q.art) : ''}${q.t === 'mc' && !/\d/.test(q.q) ? [...q.o].sort() : ''}`; /* '가장 큰 수는?'은 보기까지 같아야 같은 문제 */ q.tp = topicsOf(g)[i]; q.q = numJosa(q.q); q.e = numJosa(q.e); return q; };
 const PICRATE = .3; // 그림 문제가 있는 단계에서 그림 문제가 나올 비율
 function picQ(s, g, t, tp) { // 과목·학년·단계(또는 주제)에 맞는 그림 문제 하나
   const L = (PICS[s]?.[g] || []).filter(x => tp ? x[0] === tp : x[1] === t); if (!L.length) return null;
@@ -271,4 +276,4 @@ function quick(g) {
 }
 
 if (typeof module !== 'undefined') { Object.assign(globalThis, { R, pick, shuffle, num, mc, near, dec, josa }); Object.assign(globalThis, require('./pics.js')); for (let g = 1; g <= 6; g++) require(`./bank/g${g}.js`); }
-if (typeof module !== 'undefined') module.exports = { picSet, picQ, endless, abcSet, abcCards, ABC, words, OLDKEY, PICS, SUBJ, topicsOf, topicSet, subjectsOf, MATH, bankQuestions, TIER, baseLv, clampLv, draw, dailySet, mixSet, quick };
+if (typeof module !== 'undefined') module.exports = { numJosa, mathQ, picSet, picQ, endless, abcSet, abcCards, ABC, words, OLDKEY, PICS, SUBJ, topicsOf, topicSet, subjectsOf, MATH, bankQuestions, TIER, baseLv, clampLv, draw, dailySet, mixSet, quick };
