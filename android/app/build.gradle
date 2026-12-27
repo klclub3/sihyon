@@ -4,7 +4,7 @@ def key = System.getenv('TODAYEGG_KEYSTORE') // 서명 열쇠는 저장소에 �
 android {
     namespace 'app.vercel.sihyon.twa'
     compileSdk 35
-    defaultConfig { applicationId 'app.vercel.sihyon.twa'; minSdk 23; targetSdk 35; versionCode 2; versionName '1.1' }
+    defaultConfig { applicationId 'app.vercel.sihyon.twa'; minSdk 23; targetSdk 35; versionCode 3; versionName '1.2' }
     signingConfigs { release { if (key) { storeFile file(key); storePassword System.getenv('TODAYEGG_PASS'); keyAlias 'todayegg'; keyPassword System.getenv('TODAYEGG_PASS') } } }
     buildTypes { release { minifyEnabled false; if (key) signingConfig signingConfigs.release } }
 }
