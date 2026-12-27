@@ -32,7 +32,9 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   }
   assert.equal(n, 11, '틀린 문제는 한 번 더 나와야 함'); await p.waitForTimeout(1800); await shot('6-hatch'); await wide('end');
   let s = await store(); assert.equal(s.hatched, 1); assert(s.pts > 180, '별이 쌓여야 함'); assert.deepEqual(Object.keys(s.own), ['0', '1']); assert.equal(s.right, 9); assert.equal(s.wrong.length, 1); assert(s.wrong[0].my, '내 답을 기억해야 함'); assert.equal(Object.keys(s.need).length, 1);
-  await p.click('[data-act=pal]'); await p.waitForSelector('.next'); await shot('7-home-done');
+  assert.equal(s.stage, 1, '9개를 한 번에 맞혀 다음 단계로'); await p.click('[data-act=pal]'); await p.waitForSelector('.now'); await shot('7-home-done');
+  // 하루 다섯 개까지, 못 맞히면 같은 단계
+  { const o = await store(), d = Object.keys(o.log)[0]; await put(p, { log: { [d]: { ...o.log[d], done: 4 } } }); await p.click('[data-act=daily]'); while (await p.locator('.q').count()) { const x = (await store()).daily; await solve(x.queue[0], !!x.miss[x.queue[0].id]); await p.click('[data-act=next]'); } await p.waitForTimeout(1700); await shot('7b-stay'); const y = await store(); assert.equal(y.stage, 1); assert.equal(y.log[d].done, 5); assert.equal(await p.locator('[data-act=daily]').count(), 0); await p.click('[data-act=home]'); await p.waitForSelector('.next'); await shot('7c-full'); await put(p, { ...o }); }
   await p.click('[data-tab=play]'); await shot('8-play'); await wide('play');
   await p.click('[data-act=wrong]'); await solve(s.wrong[0], true); await p.click('[data-act=next]'); await p.click('[data-act=home]'); assert.equal((await store()).wrong.length, 0);
   await p.click('[data-tab=play]'); await p.click('[data-act=game]'); await shot('9-game'); for (let i = 0; i < 4; i++) { await p.click('.cl.a'); await p.waitForTimeout(900); } await p.click('[data-act=quit]');
@@ -77,7 +79,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await p.click('[data-act=vol][data-k=low]'); await p.click('[data-k=fx]'); assert.deepEqual(await snd(), { bgm: true, fx: false, vol: 'low' }); await p.click('[data-k=bgm]'); await p.reload(); await p.waitForSelector('[data-k=bgm][aria-checked=false]'); assert(await p.isDisabled('[data-act=vol]')); await p.click('[data-k=bgm]'); await p.click('[data-k=fx]'); await p.click('[data-tab=log]'); await p.waitForSelector('.cal'); await wide('log'); assert((await p.textContent('h1')).includes('<b>하늘'));
   await p.click('[data-tab=friends]'); await shot('11-friends'); await wide('friends');
   // 다음 날이 되면 새 알, 연속 기록 유지
-  await p.evaluate(() => { const s = JSON.parse(localStorage['todayegg:v1']), k = Object.keys(s.log)[0], d = new Date(); d.setDate(d.getDate() - 1); s.log = { [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`]: s.log[k] }; s.hatched = 14; localStorage['todayegg:v1'] = JSON.stringify(s); });
+  await p.evaluate(() => { const s = JSON.parse(localStorage['todayegg:v1']), k = Object.keys(s.log)[0], d = new Date(); d.setDate(d.getDate() - 1); s.log = { [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`]: s.log[k] }; s.hatched = 14; s.stage = 13; localStorage['todayegg:v1'] = JSON.stringify(s); });
   await p.goto(url + '#home'); await p.reload(); await p.waitForSelector('.now'); assert.equal((await p.textContent('.chip:nth-child(2)')).trim(), '1'); await shot('12-day15');
   // 모든 학년·과목 화면이 열리는지
   for (let g = 1; g <= 6; g++) {

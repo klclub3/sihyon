@@ -31,6 +31,11 @@ for (let g = 1; g <= 6; g++) {
   for (const s of subjectsOf(g)) if (s !== 'math') { const b = bankQuestions(s, g); count += b.length; (table[g] ||= []).push(`${s} ${b.length}`); b.forEach(check); if (new Set(b.map(q => q.id)).size !== b.length) fail('중복', { s, g }); }
   for (let i = 0; i < 300; i++) { const d = dailySet(g, {}); if (d.length !== 10 || new Set(d.map(q => q.id)).size !== 10) fail('하루 문제 수', d); const m = mixSet(g, 9, {}); if (m.length !== 9 || new Set(m.map(q => q.id)).size !== 9) fail('대결 문제 수', m); const k = quick(g); if (k.a === k.w || /undefined/.test(k.w)) fail('빠른 문제', k); }
 }
+// 저장된 문제: 겹치는 문제, 한 묶음에 답이 될 수 있는 것이 둘인 경우
+for (let g = 1; g <= 6; g++) for (const s of subjectsOf(g)) if (s !== 'math') {
+  const B = bankQuestions(s, g), ids = new Map(), asks = new Map();
+  for (const q of B) { if (ids.has(q.id)) fail('같은 문제', q.id); ids.set(q.id, 1); if (q.t !== 'mc' || /바르게 쓴 말|바른 행동은/.test(q.q)) continue; if (asks.has(q.q) && asks.get(q.q) !== q.a) fail('질문은 같고 답이 다름', [q.q, q.a, asks.get(q.q)]); asks.set(q.q, q.a); }
+}
 // 주제: 모든 문제에 이름이 있고, 주제마다 공부할 문제가 나오는지. 틀린 보기마다 설명이 있는지
 const { cleanSave } = require('../js/clean.js'); let topics = 0;
 for (let g = 1; g <= 6; g++) {

@@ -2,6 +2,7 @@
 // 문제 모양: { id, s: 과목, t: 'mc'|'ox'|'num'|'ord', q: 문제, a: 정답, o: 보기, e: 풀이, art?, en? }
 // 문제 글 속 {3/4} 는 화면에서 세로 분수로 보입니다.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'), require('./terms.js'));
+if (typeof require !== 'undefined') Object.assign(globalThis, require('./terms2.js'));
 
 const SUBJ = { kor: '국어', math: '수학', int: '통합교과', soc: '사회', sci: '과학', eng: '영어' };
 const subjectsOf = g => g < 3 ? ['kor', 'math', 'int'] : ['kor', 'math', 'soc', 'sci', 'eng'];
@@ -148,27 +149,27 @@ const MATH = {
   ]
 };
 
-const words = g => (WORDS[g] + ',' + MORE_WORDS[g]).split(',').map(w => w.split('='));
+const words = g => (WORDS[g] + ',' + MORE_WORDS[g] + ',' + WORDS2[g]).split(',').map(w => w.split('='));
 // 짝 문제 은행(terms.js)을 문제로 바꾸기. id에 '~'가 들어갑니다.
 function termQuestions(s, g) {
   const out = []; let head;
-  const fill = (f, t, d) => f.replace(/\{t\}/g, t).replace(/\{d\}/g, d).replace(/'([^']+)'(은|는|이|가|와|라는)(?=[ ?])/g, (m, w, j) => `'${w}'${josa(w, j)}`);
-  for (const l of TERMS[s][g].trim().split('\n')) {
+  const fill = (f, t, d) => f.replace(/\{t\}/g, t).replace(/\{d\}/g, d).replace(/'([^']+)'(은|는|이|가|와|을|를|라는|라고)(?=[ ?])/g, (m, w, j) => `'${w}'${josa(w, j)}`);
+  for (const l of (TERMS[s][g].trim() + '\n' + TERMS2[s][g].trim()).split('\n')) {
     if (l[0] === '#') { head = l.slice(1).trim().split('|'); continue; }
     if (l[0] === '!') {
       const q = s === 'kor' ? '바르게 쓴 말은 어느 것일까요?' : '바른 행동은 어느 것일까요?';
       for (const [a, b] of l.slice(1).trim().split(';').map(x => x.trim().split('/'))) out.push({ tp: s === 'kor' ? '맞춤법' : '바른 행동', n: ['', s === 'kor' ? `'${b}'${josa(b, '은')} 틀리게 쓴 말이에요.` : '위험하거나 바르지 않은 행동이에요.'], id: `${s}${g}~${a}`, s, t: 'mc', q, a, o: [a, b], e: `'${a}'${s === 'kor' ? '가 바른 말이에요.'.replace('가', josa(a, '가')) : josa(a, '가') + ' 안전하고 바른 행동이에요.'}` });
       continue;
     }
-    const P = l.split(';').map(x => x.split('=')), [A, B, E] = head;
+    const P = l.split(';').map(x => x.split('=')), [A, B, E, T, L] = head; // T=주제 이름, L=설명 뒤에 붙일 말('-'이면 안 붙임)
     // "점심을 먹는" → "점심을 먹는 곳", "… 땅을 뜻하는" → "… 땅" 처럼 보기를 자연스럽게
-    const m = A.match(/\{d\} (.+?)[은는]\?$/), last = m && (/^(글|문장|말하기)의 종류$/.test(m[1]) ? m[1].split('의')[0] : /^가족/.test(m[1]) ? '사람' : m[1].split(' ').pop());
+    const m = A.match(/\{d\} (.+?)[은는]\?$/), last = L ? L === '-' ? '' : L : m && (/^(글|문장|말하기)의 종류$/.test(m[1]) ? m[1].split('의')[0] : /^가족/.test(m[1]) ? '사람' : m[1].split(' ').pop());
     const full = d => !last ? d : /[을를] 뜻하는$/.test(d) ? d.replace(/[을를] 뜻하는$/, '') : `${d} ${last}`;
     // 주제 이름: 묻는 말에서 뽑는다
     const kw = (A.match(/의 (반대말|비슷한말|높임말)은/) || A.match(/라는 뜻(?:을 가진|의) (.+?)[은는]\?/) || [])[1];
-    const tp = kw || (/흉내/.test(A) ? '흉내 내는 말' : /자음자/.test(A) ? '자음자 이름' : /셀 때/.test(A) ? '세는 말' : /더하는 말/.test(A) ? '낱말 앞에 붙는 말' : /수도/.test(A) ? '나라와 수도' : /지도에서/.test(A) ? '지도 읽기' : m ? m[1] === '말' ? s === 'soc' ? '사회 용어' : '과학 용어' : /^가족/.test(m[1]) ? '가족 부르는 말' : m[1].replace(/^우리나라 /, '') : '개념');
+    const tp = T || kw || (/흉내/.test(A) ? '흉내 내는 말' : /자음자/.test(A) ? '자음자 이름' : /셀 때/.test(A) ? '세는 말' : /더하는 말/.test(A) ? '낱말 앞에 붙는 말' : /수도/.test(A) ? '나라와 수도' : /지도에서/.test(A) ? '지도 읽기' : m ? m[1] === '말' ? s === 'soc' ? '사회 용어' : '과학 용어' : /^가족/.test(m[1]) ? '가족 부르는 말' : m[1].replace(/^우리나라 /, '') : '개념');
     const noteT = ([t, d]) => `${t}: ${full(d)}`, noteD = ([t, d]) => `'${full(d)}'${josa(full(d), '은')} '${t}'에 대한 설명이에요.`;
-    const pair = /반대말|비슷한말|높임말|수도/.test(A);
+    const pair = L === '-' || /반대말|비슷한말|높임말|수도/.test(A);
     for (const [t, d] of P) {
       const e = E && !E.startsWith('{t}: ') && !E.startsWith('{t} 에') ? fill(E, t, d) : `${t}: ${full(d)}`, rest = () => shuffle(P.filter(p => p[0] !== t)).slice(0, 3), r1 = rest(), r2 = rest();
       out.push({ tp, n: ['', ...r1.map(p => pair ? fill(E || '{t}은(는) {d}의 높임말이에요.', ...p) : noteT(p))], id: `${s}${g}~${t}>${A}`, s, t: 'mc', q: fill(A, t, d), a: t, o: [t, ...r1.map(p => p[0])], e });
@@ -180,7 +181,7 @@ function termQuestions(s, g) {
 // 받침에 맞는 조사 고르기
 function josa(w, j) {
   const c = w.replace(/\([^)]*\)/g, '').replace(/[^가-힣]/g, '').slice(-1).charCodeAt(0), b = c ? (c - 44032) % 28 > 0 : false;
-  return { 은: b ? '은' : '는', 는: b ? '은' : '는', 를: b ? '을' : '를', 이: b ? '이' : '가', 가: b ? '이' : '가', 와: b ? '과' : '와', 라는: b ? '이라는' : '라는' }[j];
+  return { 은: b ? '은' : '는', 는: b ? '은' : '는', 를: b ? '을' : '를', 을: b ? '을' : '를', 라고: b ? '이라고' : '라고', 이: b ? '이' : '가', 가: b ? '이' : '가', 와: b ? '과' : '와', 라는: b ? '이라는' : '라는' }[j];
 }
 // '저녁'과 '저녁 식사', '큰'과 '키가 큰'처럼 헷갈리는 뜻은 한 문제에 같이 넣지 않는다
 const alike = (a, b) => a.includes(b) || b.includes(a) || a.slice(0, 2) === b.slice(0, 2);
@@ -194,7 +195,7 @@ function bankQuestions(s, g) {
         return [{ tp: '낱말 고르기', n, id: `eng${g}>${en}`, s, t: 'mc', q: `'${ko}'의 뜻을 가진 영어 낱말은?`, a: en, o: [en, ...other.map(w => w[0])], e: `${en} = ${ko}` },
         { tp: '낱말 뜻', n, id: `eng${g}<${en}`, s, t: 'mc', q: `'${en}'의 뜻은 무엇일까요?`, a: ko, o: [ko, ...other.map(w => w[1])], e: `${en} = ${ko}`, en }];
       }),
-      ...(SENT[g] + '\n' + MORE_SENT[g]).split('\n').map(l => {
+      ...(SENT[g] + '\n' + MORE_SENT[g] + '\n' + SENT2[g]).split('\n').map(l => {
         const [en, ko] = l.split('|');
         return { tp: '문장 만들기', id: `eng${g}:${en}`, s, t: 'ord', q: `낱말을 차례대로 눌러 문장을 만들어요.\n"${ko}"`, a: en, o: en.split(' '), e: en };
       })

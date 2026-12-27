@@ -6,7 +6,7 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── 저장: 이 기기(localStorage)가 먼저, 가족 코드가 있으면 서버(Neon)에도 ───────── */
 const KEY = 'todayegg:v1';
-const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null, quest: 0, att: 0, skill: {}, need: {}, done: [], tickets: [] });
+const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null, quest: 0, att: 0, skill: {}, need: {}, done: [], tickets: [], stage: 0 });
 let S = fresh();
 try { const j = localStorage.getItem(KEY); if (j) S = cleanSave(JSON.parse(j)); } catch { }
 let cloud = null, busy = false, dirty = false;
@@ -85,6 +85,8 @@ const seenOf = () => new Proxy(S.seen, { get: (t, id) => t[hash(String(id))] });
 /* ───────── 날짜 ───────── */
 const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const ago = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return day(d); };
+const DAILY = 5, STAGES = 20, PASS = 7; // 하루에 깰 수 있는 알, 한 여행의 단계 수, 다음 단계로 가는 데 필요한 '한 번에 정답' 수
+const eggs = () => S.log[day()]?.done || 0; // 오늘 깬 알
 const doneToday = () => !!S.log[day()]?.done;
 function streak() { let n = 0, i = doneToday() ? 0 : 1; while (S.log[ago(i)]?.done) { n++; i++; } return n; }
 // 오늘 한 일을 세고 미션을 정한다
@@ -109,6 +111,8 @@ function studyMark(q, ok, helped) {
 // 과목별 난이도: S.skill[과목] = [단계, 점수]. 점수가 40이면 한 단계 위로, -8이면 한 단계 아래로
 const UP = 40;
 const skill = s => S.skill[s] ||= [baseLv(s, S.grade), 0], lvOf = s => skill(s)[0];
+// 오늘의 알 난이도: 세 단계마다 한 칸씩 어려워지고, 연습으로 더 오른 과목은 그 실력에 맞춘다
+const stageLv = s => { const b = baseLv(s, S.grade), k = lvOf(s), up = Math.floor(S.stage / 3); return clampLv(s, k < b ? k + up : Math.max(k, b + up)); };
 function train(q, ok, helped) {
   const k = skill(q.s), was = k[0];
   if (ok) k[1] += helped ? 1 : 2; else if (!q.up) k[1] -= 2; // 도전 문제는 틀려도 괜찮다
@@ -163,23 +167,23 @@ function hello() {
 
 /* ───────── 학습 길 ───────── */
 function home() {
-  const cyc = Math.floor(S.hatched / 30) * 30, at = S.hatched % 30, today = doneToday();
-  const X = [0, 78, 92, 0, -84, -80], Y = i => 142 + i * 128;
+  const trip = Math.floor(S.stage / STAGES), at = S.stage % STAGES, full = eggs() >= DAILY, N = STAGES / LANDS.length;
+  const X = [0, 84, 0, -84], Y = i => 142 + i * 132, H = Y(N - 1) + 112;
   const d = S.daily?.date === day() ? S.daily : null, solved = d ? d.solved : 0;
-  return LANDS.map(([name, l, , dk, deco], c) => {
-    const nodes = [0, 1, 2, 3, 4, 5].map(i => {
-      const k = c * 6 + i, pos = `margin-left:calc(var(--h) + ${X[i]}px);top:${Y(i)}px`;
-      if (k < at) return `<button class="node done" style="--h:-44px;${pos}" data-act="meet" data-i="${k}" aria-label="${FRIENDS[k][0]} 만나기">${friend(k)}</button>`;
-      if (k === at && !today) return `<button class="node now" style="--h:-61px;--p:${solved * 10};${pos}" data-act="daily" aria-label="오늘의 알, 10문제 중 ${solved}문제 풀었어요"><span class="call">${solved ? `이어서 하기 ${solved}/10` : '오늘의 알 깨기!'}</span>${egg(solved / 10, k)}</button>`;
-      return `<div class="node lock ${k === at ? 'next' : ''}" style="--h:-37px;${pos}">${k === at ? '<span class="call">내일 만나요!</span>' : ''}${egg(0, k, true)}</div>`;
+  const bar = `<div class="today"><div class="wrap"><b>오늘의 알 ${eggs()} / ${DAILY}</b><span aria-hidden="true">${[...Array(DAILY)].map((_, i) => `<i class="${i < eggs() ? 'on' : ''}">${egg(0, (S.hatched - eggs() + i + 30) % 30, i >= eggs())}</i>`).join('')}</span></div></div>`;
+  return bar + LANDS.map(([name, l, , dk, deco], c) => {
+    const nodes = X.map((x, i) => {
+      const k = c * N + i, pos = `margin-left:calc(var(--h) + ${x}px);top:${Y(i)}px`;
+      if (k < at) return `<div class="node done" style="--h:-44px;${pos}" aria-label="${k + 1}단계 통과"><b>${k + 1}</b></div>`;
+      if (k === at && !full) return `<button class="node now" style="--h:-61px;--p:${solved * 10};${pos}" data-act="daily" aria-label="${k + 1}단계, 10문제 중 ${solved}문제 풀었어요"><span class="call">${solved ? `이어서 하기 ${solved}/10` : `${k + 1}단계 알 깨기!`}</span>${egg(solved / 10, S.hatched % 30)}</button>`;
+      return `<div class="node lock ${k === at ? 'next' : ''}" style="--h:-37px;${pos}">${k === at ? '<span class="call">내일 만나요!</span>' : ''}<b>${k + 1}</b></div>`;
     }).join('');
     let road = `M190 ${c ? -90 : Y(0)}`; if (c) road += `C110 -60 190 0 190 ${Y(0)}`;
-    for (let i = 0; i < 5; i++) { const m = (Y(i) + Y(i + 1)) / 2; road += `C${190 + X[i]} ${m} ${190 + X[i + 1]} ${m} ${190 + X[i + 1]} ${Y(i + 1)}`; }
-    if (c < 4) road += `C110 ${Y(5) + 50} 110 700 150 930`;
-    const spots = [[44, 76], [334, 96], [70, 290], [62, 420], [322, 500], [336, 640], [300, 780], [34, 700]];
-    const mine = c === Math.floor(at / 6);
-    return `<section class="land" style="--l:${l};--d:${dk}"><div class="sign"><p>${c + 1}번째 마을</p><h2>${name}</h2></div><svg width="380" height="850" viewBox="0 0 380 850" style="overflow:visible" aria-hidden="true"><path d="${road}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="30" stroke-linecap="round"/><path d="${road}" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="1 20" stroke-linecap="round"/>${spots.map(([x, y], k) => deco(x, y, k)).join('')}</svg><div class="path">${nodes}${mine ? `<div class="buddy" style="margin-left:${-42 + (X[at % 6] > 0 ? -90 : at % 6 === 0 ? -112 : at % 6 === 3 ? 100 : 98)}px;top:${Y(at % 6)}px">${pal()}</div>` : ''}</div></section>`;
-  }).join('') + (cyc ? `<p class="wrap pad small">${cyc / 30}번 여행을 마치고 다시 걷는 길이에요.</p>` : '');
+    for (let i = 0; i < N - 1; i++) { const m = (Y(i) + Y(i + 1)) / 2; road += `C${190 + X[i]} ${m} ${190 + X[i + 1]} ${m} ${190 + X[i + 1]} ${Y(i + 1)}`; }
+    if (c < LANDS.length - 1) road += `C106 ${Y(N - 1) + 60} 110 ${H - 20} 150 ${H + 80}`;
+    const spots = [[44, 76], [334, 96], [70, 290], [62, 400], [322, 470], [336, 590]], i = at % N;
+    return `<section class="land" style="--l:${l};--d:${dk}"><div class="sign"><p>${c * N + 1}~${c * N + N}단계</p><h2>${name}</h2></div><svg width="380" height="${H}" viewBox="0 0 380 ${H}" style="overflow:visible" aria-hidden="true"><path d="${road}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="30" stroke-linecap="round"/><path d="${road}" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="1 20" stroke-linecap="round"/>${spots.map(([x, y], k) => deco(x, y, k)).join('')}</svg><div class="path" style="height:${H}px">${nodes}${c === Math.floor(at / N) ? `<div class="buddy" style="margin-left:${-42 + [-112, -90, 100, 98][i]}px;top:${Y(i)}px">${pal()}</div>` : ''}</div></section>`;
+  }).join('') + (trip ? `<p class="wrap pad small">${trip}번 여행을 마치고 더 어려운 길을 걷고 있어요.</p>` : '');
 }
 
 /* ───────── 놀이터 ───────── */
@@ -264,11 +268,11 @@ function friends() {
 /* ───────── 기록 ───────── */
 function log() {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
-  const days = Object.values(S.log).filter(l => l.done).length;
+  const days = Object.values(S.log).reduce((n, l) => n + (l.done || 0), 0);
   const cells = [...Array(first)].map(() => '<i></i>').join('') + [...Array(last)].map((_, i) => { const k = day(new Date(y, m, i + 1)), l = S.log[k]; return `<div class="${l?.done ? 'hit' : ''} ${k === day() ? 'now' : ''}" ${l?.done ? `aria-label="${i + 1}일 완료"` : ''}>${l?.done ? friend(l.f) : i + 1}</div>`; }).join('');
   const st = Object.keys(SUBJ).filter(s => S.stat[s]), weak = st.filter(s => S.stat[s][1] >= 10).sort((a, b) => S.stat[a][0] / S.stat[a][1] - S.stat[b][0] / S.stat[b][1])[0];
   return `<div class="wrap pad stack"><h1>${S.name ? esc(S.name) + '의 기록' : '나의 기록'}</h1>
-  <div class="box big"><div><b>${streak()}일</b><span>연속으로 했어요</span></div><div><b>${days}일</b><span>알을 깼어요</span></div><div><b>${S.right}개</b><span>한 번에 맞혔어요</span></div></div>
+  <div class="box big"><div><b>${streak()}일</b><span>연속으로 했어요</span></div><div><b>${days}개</b><span>알을 깼어요</span></div><div><b>${S.right}개</b><span>한 번에 맞혔어요</span></div></div>
   <div class="box"><h3>${m + 1}월</h3><div class="cal">${[...'일월화수목금토'].map(d => `<i>${d}</i>`).join('')}${cells}</div></div>
   <div class="box"><h3>과목별 정답률</h3>${st.length ? st.map(s => { const [r, t] = S.stat[s], p = Math.round(r / t * 100); return `<div class="bar"><span>${SUBJ[s]}</span><div><i style="width:${p}%;background:var(--${s})"></i></div><span>${p}% (${t}문제)</span></div><p class="small lvl">지금 ${lvOf(s)}단계 · ${lvName(lvOf(s))} 수준</p>`; }).join('') + (weak ? `<p style="margin-top:14px"><b>${SUBJ[weak]}</b> 연습을 조금 더 하면 좋아요.</p>` : '') : '<p class="small" style="margin-top:8px">문제를 풀면 여기에 나타나요.</p>'}</div>
   <div class="box"><h3>공부 점검</h3><p style="margin:8px 0 12px">더 공부할 주제 <b>${Object.keys(S.need).length}개</b>, 공부를 마친 주제 <b>${S.done.length}개</b>, 오답 노트 <b>${S.wrong.length}문제</b></p><button class="btn line" data-tab="note">오답 노트 보기</button></div>
@@ -416,8 +420,10 @@ function check() {
     S.pts += won; ses.pts += won;
   }
   if (ses.kind === 'daily' && !ses.queue.length) {
-    const f = S.hatched % 30; S.log[day()] = { ...S.log[day()], done: 1, f }; S.hatched++; S.daily = null; bump('egg');
-    ses.text = gain(f).text; const bonus = 100 + Math.min(7, streak()) * 10; S.pts += bonus; ses.pts += bonus;
+    const f = S.hatched % 30, n = eggs() + 1; S.log[day()] = { ...S.log[day()], done: n, f }; S.hatched++; S.daily = null; bump('egg');
+    ses.text = gain(f).text; ses.stage = S.stage; ses.pass = ses.first >= PASS;
+    const bonus = (n > 1 ? 50 : 100 + Math.min(7, streak()) * 10) + (ses.pass ? 30 : 0); if (ses.pass) S.stage++;
+    S.pts += bonus; ses.pts += bonus;
   }
   save(); drawQ(); beep(cur.grew || cur.done ? 'up' : ses.mon !== undefined ? ok ? 'hit' : 'ouch' : ok ? 'ok' : 'no');
   $('.foot .btn').focus({ preventScroll: true });
@@ -427,11 +433,12 @@ function finish() {
   const reg = isQuest ? REGIONS[Math.floor(at % 30 / 5)] : null, last = isQuest && at % 5 === 4;
   const title = lost ? '아깝다! 다시 도전해요' : daily ? `${FRIENDS[f][0]}, 안녕!` : foe ? `${foe}${josa(foe, '를')} 이겼어요!` : isQuest ? `${reg[4][at % 5]} 통과!` : first === total ? '모두 한 번에 맞혔어요!' : '끝까지 해냈어요!';
   const line = lost ? '틀린 문제는 놀이터의 다시 풀기에 모아 두었어요.' : daily ? `${badge(f)} ${text === '새 친구!' ? '새 친구가 알에서 태어났어요.' : `이미 친구라서 ${text}`}` : last ? reg[8] : isQuest ? `다음은 ${reg[4][at % 5 + 1]}!` : '';
+  const st = ses.stage % STAGES + 1, up = !daily ? '' : `<p class="passed">${ses.pass ? st === STAGES ? '<b>20단계를 모두 통과했어요!</b> 더 어려운 새 여행이 시작돼요.' : `<b>${st}단계 통과!</b> ${st + 1}단계로 올라갔어요.` : `10문제 중 ${PASS}문제를 한 번에 맞히면 ${st + 1}단계로 올라가요.`}</p>`;
   const pic = daily ? `<div class="f">${friend(f)}</div><div class="s">${shell}</div><div class="g">${egg(1, f)}</div>` : `<div class="f">${lost && foe ? monster(mon) : item !== undefined ? friend(S.buddy, '', { ...S.wear, [ITEMS[item][0]]: item }) : pal(lost ? 'sad' : '')}</div>`;
-  app.innerHTML = `<main class="end"><div class="wrap"><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}
+  app.innerHTML = `<main class="end"><div class="wrap"><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}${up}
   <div class="hatch">${pic}</div>
   <div class="score"><span><b>+${pts}</b>모은 별</span>${mon === undefined && !lost ? `<span><b>${first}/${total}</b>한 번에 정답</span>` : ''}${daily ? `<span><b>${streak()}일</b>연속 도전</span>` : ''}</div>
-  ${daily ? btn('pal', `${FRIENDS[f][0]}${hasFinal(FRIENDS[f][0]) ? '과' : '와'} 짝꿍 하기`, '', `data-i="${f}"`) + btn('home', '계속하기', 'line') : kind === 'boss' ? btn('boss', lost ? '다시 도전' : '다음 몬스터') + btn('home', '계속하기', 'line') : isQuest && lost ? btn('request', '다시 도전') + btn('home', '모험 지도로', 'line') : btn('home', isQuest ? '모험 지도로' : kind === 'study' || kind === 'wrong' ? '노트로 가기' : '계속하기')}</div></main>`;
+  ${daily ? (eggs() < DAILY ? btn('daily', `다음 알 깨기 (오늘 ${eggs()}/${DAILY})`) : '') + btn('pal', `${FRIENDS[f][0]}${hasFinal(FRIENDS[f][0]) ? '과' : '와'} 짝꿍 하기`, 'line', `data-i="${f}"`) + btn('home', '학습 길로', 'line') : kind === 'boss' ? btn('boss', lost ? '다시 도전' : '다음 몬스터') + btn('home', '계속하기', 'line') : isQuest && lost ? btn('request', '다시 도전') + btn('home', '모험 지도로', 'line') : btn('home', isQuest ? '모험 지도로' : kind === 'study' || kind === 'wrong' ? '노트로 가기' : '계속하기')}</div></main>`;
   beep(lost ? 'lose' : daily ? 'hatch' : 'win'); ses = { over: true, kind };
 }
 const hasFinal = w => (w.charCodeAt(w.length - 1) - 44032) % 28 > 0;
@@ -487,11 +494,11 @@ const BACKTO = { daily: 'home', shop: 'shop', quest: 'quest', study: 'note', wro
 const ACT = {
   grade(b) { const v = $('#name').value; document.querySelectorAll('.grades .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); $('#name').value = v; },
   starter(b) { document.querySelectorAll('.starters button').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); beep('tap'); },
-  begin() { const g = +$('.grades [aria-pressed=true]').dataset.g; if (g !== S.grade) { S.daily = null; S.skill = {}; S.today = null; } S.grade = g; S.name = $('#name').value.trim(); const st = $('.starters [aria-pressed=true]'); if (st) { S.own[st.dataset.i] = 1; S.buddy = +st.dataset.i; } setup = false; save(); navigator.storage?.persist?.().catch(() => { }); go(tab()); },
+  begin() { const g = +$('.grades [aria-pressed=true]').dataset.g; if (g !== S.grade) { S.daily = null; S.skill = {}; S.today = null; S.stage = 0; } S.grade = g; S.name = $('#name').value.trim(); const st = $('.starters [aria-pressed=true]'); if (st) { S.own[st.dataset.i] = 1; S.buddy = +st.dataset.i; } setup = false; save(); navigator.storage?.persist?.().catch(() => { }); go(tab()); },
   setup() { setup = true; hello(); },
   daily() {
-    if (doneToday()) return show();
-    if (S.daily?.date !== day() || S.daily.grade !== S.grade) { S.daily = newSes('daily', dailySet(S.grade, seenOf(), lvOf)); save(); }
+    if (eggs() >= DAILY) return show();
+    if (S.daily?.date !== day() || S.daily.grade !== S.grade) { S.daily = newSes('daily', dailySet(S.grade, seenOf(), stageLv)); save(); }
     start(S.daily);
   },
   practice(b) { start(newSes('practice', draw(b.dataset.s, lvOf(b.dataset.s), 10, seenOf()))); },

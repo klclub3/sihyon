@@ -39,10 +39,10 @@ function cleanSave(x) {
     skill: Object.fromEntries(ent(x.skill, SUB, 6).map(([k, v]) => [k, [int(v?.[0], 18, 1), int(v?.[1], 40, -8)]])),
     today: DATE.test(t.d) && t.c ? { d: t.d, c: Object.fromEntries(ent(t.c, /^[a-z]{1,6}$/, 20).map(([k, v]) => [k, int(v, 1e4)])), list: list(t.list).slice(0, 5).map(m => str(m, 6)).filter(m => /^(egg|many|combo|kor|math|int|soc|sci|eng|solo|hard|up|boss|quest|again|study)$/.test(m)), got: list(t.got).slice(0, 5).map(m => str(m, 6)), box: int(t.box, 1), att: int(t.att, 1) } : null,
     at: int(x.at, 1e14), name: str(x.name, 10), grade: int(x.grade, 6), sound: x.sound !== false,
-    hatched: int(x.hatched, 1e5), buddy: int(x.buddy ?? -1, 41, -1), right: int(x.right), best: int(x.best, 1000),
+    hatched: int(x.hatched, 1e5), stage: int(x.stage ?? Math.min(19, hatched), 1e5), buddy: int(x.buddy ?? -1, 41, -1), right: int(x.right), best: int(x.best, 1000),
     seen: Object.fromEntries(ent(x.seen, /^[0-9a-z]{1,8}$/, 5000).map(([k, v]) => [k, int(v)])),
     stat: Object.fromEntries(ent(x.stat, SUB, 6).map(([k, v]) => [k, [int(v?.[0]), int(v?.[1], 1e6, 1)]])),
-    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: 1, f: int(l.f, 41) } : {}) }])),
+    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: int(l.done, 5, 1), f: int(l.f, 41) } : {}) }])),
     wrong: list(x.wrong).slice(0, 40).map(quiz).filter(Boolean), daily
   };
 }
