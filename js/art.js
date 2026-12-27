@@ -101,7 +101,14 @@ const ITEMS = [
   ['back', '빨간 망토', 200, '<path d="M34 62C14 72 6 96 4 110q14-2 22 4h68q8-6 22-4c-2-14-10-38-30-48z" fill="#e5383b"/><path d="M34 62C24 72 20 96 26 114h68c6-18 2-42-8-52z" fill="#b3252a"/>'],
   ['back', '책가방', 120, '<rect x="8" y="58" width="104" height="46" rx="16" fill="#ff9a3d"/><path d="M14 80h92" stroke="#d9701a" stroke-width="5"/>'],
   ['back', '나비 날개', 300, '<g stroke="#7b3fc4" stroke-width="2.500"><path d="M34 72C18 28-10 36 2 60c4 8 14 12 28 14z" fill="#c48bff"/><path d="M34 76C8 72 0 92 10 102c10 6 24-8 26-22z" fill="#ff9ccb"/><path d="M86 72c16-44 44-36 32-12-4 8-14 12-28 14z" fill="#c48bff"/><path d="M86 76c26-4 34 16 24 26-10 6-24-8-26-22z" fill="#ff9ccb"/></g>'],
-  ['back', '천사 날개', 400, wings('#ffffff')]
+  ['back', '천사 날개', 400, wings('#ffffff')],
+  // 값이 0이면 모험에서만 얻는 보상
+  ['hat', '탐험가 모자', 0, '<ellipse cx="60" cy="38" rx="42" ry="9" fill="#a87b45"/><path d="M36 36C34 12 48 6 60 11c12-5 26 1 24 25q-24 7-48 0z" fill="#c99a5e"/><path d="M36 30q24 7 48 0v6q-24 7-48 0z" fill="#5a3a1c"/><path d="M78 30C82 14 92 8 100 8c0 10-8 20-19 24z" fill="#4fae4a"/>'],
+  ['neck', '조개 목걸이', 0, '<path d="M26 85q34 18 68 0" stroke="#2fa8a0" stroke-width="5" fill="none"/><path d="M48 98c0-12 24-12 24 0l-9 10h-6z" fill="#ffb3c7" stroke="#e0708f" stroke-width="2"/><path d="M60 90v17M53 92l5 15M67 92l-5 15" stroke="#e0708f" stroke-width="2"/>'],
+  ['face', '해적 안대', 0, '<path d="M22 46L96 58" stroke="#2c2440" stroke-width="4"/><path d="M62 52l28 5c2 14-4 20-13 20S61 68 62 52z" fill="#2c2440"/><path d="M71 60l10 10M81 60L71 70" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+  ['back', '로켓 배낭', 0, '<g><path d="M6 60c0-16 8-22 13-24 5 2 13 8 13 24v36H6z" fill="#e9eef5"/><path d="M88 60c0-16 8-22 13-24 5 2 13 8 13 24v36H88z" fill="#e9eef5"/><path d="M6 60c0-16 8-22 13-24 5 2 13 8 13 24zM88 60c0-16 8-22 13-24 5 2 13 8 13 24z" fill="#e5483f"/><path d="M9 96h20l-10 20zM91 96h20l-10 20z" fill="#ffb52e"/></g>'],
+  ['hat', '눈꽃 귀마개', 0, '<path d="M22 58C18 14 102 14 98 58" stroke="#2f9df0" stroke-width="7" fill="none"/><circle cx="21" cy="60" r="13" fill="#fff" stroke="#a9d5f0" stroke-width="3"/><circle cx="99" cy="60" r="13" fill="#fff" stroke="#a9d5f0" stroke-width="3"/><path d="M21 52v16M14 56l14 8M28 56l-14 8M99 52v16M92 56l14 8M106 56l-14 8" stroke="#4db8f2" stroke-width="2.500"/>'],
+  ['back', '별빛 망토', 0, '<path d="M34 62C14 72 6 96 4 110q14-2 22 4h68q8-6 22-4c-2-14-10-38-30-48z" fill="#4a3fb8"/><path d="M34 62C24 72 20 96 26 114h68c6-18 2-42-8-52z" fill="#332a8f"/><g fill="#ffe14d"><circle cx="16" cy="98" r="3.500"/><circle cx="104" cy="98" r="3.500"/><circle cx="24" cy="82" r="2.500"/><circle cx="97" cy="82" r="2.500"/></g>']
 ];
 const itemArt = i => `<svg viewBox="${{ hat: '10 -12 100 60', face: '20 40 80 48', neck: '14 72 92 46', back: '-6 24 132 96' }[ITEMS[i][0]]}" aria-hidden="true">${ITEMS[i][3]}</svg>`;
 
@@ -121,8 +128,12 @@ const clockArt = (h, m) => {
 };
 const dotsArt = n => `<svg class="dots" viewBox="0 0 210 86" role="img" aria-label="동그라미 그림">${[...Array(n)].map((_, i) => `<circle cx="${15 + i % 10 * 20}" cy="${22 + Math.floor(i / 10) * 40}" r="8.5" fill="${i < 10 ? '#ff7a59' : '#2f9df0'}"/>`).join('')}</svg>`;
 
+const chest = open => `<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 48h92v38a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" fill="#b8692c"/><path d="M92 48h14v38a8 8 0 0 1-8 8H84c6-12 9-28 8-46z" fill="#8f4c1b"/>${open ? '<path d="M20 40C22 14 98 14 100 40l-8 8H28z" fill="#6b3512"/><path d="M34 46l8-14 9 9 9-16 9 16 9-9 8 14z" fill="#ffd23f"/>' : '<path d="M14 48C14 10 106 10 106 48z" fill="#d9843f"/>'}<path d="M12 45h96v10H12z" fill="#ffc531"/><rect x="49" y="42" width="22" height="24" rx="5" fill="#ffe28a" stroke="#d99a06" stroke-width="3"/><path d="M60 51v7" stroke="#7a4a00" stroke-width="5" stroke-linecap="round"/></svg>`;
 const ICON = {
+  mission: '<rect x="5" y="4" width="22" height="26" rx="4" fill="#ffc531"/><rect x="8" y="8" width="16" height="19" rx="2" fill="#fff"/><rect x="11" y="1.500" width="10" height="6" rx="2" fill="#8a5a2b"/><path d="M11 14l2 2 3-4M11 21l2 2 3-4" stroke="#45a62b" stroke-width="2.200" fill="none"/><path d="M18.500 14.500h3.500M18.500 21.500h3.500" stroke="#8492a6" stroke-width="2.200"/>',
   shop: '<circle cx="16" cy="12" r="10" fill="#d9f2ff" stroke="#4db8f2" stroke-width="2"/><circle cx="12" cy="15" r="4" fill="#ff7f8e"/><circle cx="20" cy="15" r="4" fill="#ffc531"/><rect x="6" y="19" width="20" height="11" rx="3" fill="#e5483f"/><circle cx="16" cy="24.500" r="3" fill="#ffe14d"/>',
+  lock: '<path d="M9 15v-4a7 7 0 0 1 14 0v4" stroke="#66738a" stroke-width="4" fill="none"/><rect x="5" y="14" width="22" height="16" rx="4" fill="#ffc531"/><path d="M16 20v5" stroke="#7a4a00" stroke-width="4" stroke-linecap="round"/>',
+  sign: '<path d="M16 4v27" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M6 6h16l6 5-6 5H6z" fill="#ff9a3d"/><path d="M26 17H11l-5 4 5 4h15z" fill="#4db8f2"/>',
   heart: '<path d="M16 28C-4 15 6 1 16 10 26 1 36 15 16 28z" fill="#ef4b5f"/>',
   bulb: '<path d="M16 2a10 10 0 0 0-6 18c1 1 2 2 2 4h8c0-2 1-3 2-4A10 10 0 0 0 16 2z" fill="#ffd23f"/><path d="M12 26h8v2a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3z" fill="#8492a6"/>',
   home: '<path d="M4 15C4 8 10 3 16 3s12 5 12 12v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#ffc531"/><path d="M12 29v-8a4 4 0 0 1 8 0v8z" fill="#8a4b1f"/>',

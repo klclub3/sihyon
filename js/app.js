@@ -6,7 +6,7 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── 저장: 이 기기(localStorage)가 먼저, 가족 코드가 있으면 서버(Neon)에도 ───────── */
 const KEY = 'todayegg:v1';
-const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null });
+const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null, quest: 0, att: 0, skill: {}, need: {}, done: [] });
 let S = fresh();
 try { const j = localStorage.getItem(KEY); if (j) S = cleanSave(JSON.parse(j)); } catch { }
 let cloud = null, busy = false, dirty = false;
@@ -87,13 +87,37 @@ const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 const ago = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return day(d); };
 const doneToday = () => !!S.log[day()]?.done;
 function streak() { let n = 0, i = doneToday() ? 0 : 1; while (S.log[ago(i)]?.done) { n++; i++; } return n; }
-// 오늘의 미션: [설명, 셀 것, 목표, 받을 별]
-const QUESTS = [['문제 20개 풀기', 'n', 20, 50], ['5번 연속으로 맞히기', 'combo', 5, 40], ['구름 계단 10층 오르기', 'up', 10, 40], ['몬스터 한 번 이기기', 'boss', 1, 60]];
-const today = () => S.today?.d === day() ? S.today : S.today = { d: day(), n: 0, combo: 0, up: 0, boss: 0, got: [] };
-const ready = i => !today().got.includes(i) && today()[QUESTS[i][1]] >= QUESTS[i][2];
+// 오늘 한 일을 세고 미션을 정한다
+function today() {
+  if (S.today?.d !== day()) S.today = { d: day(), c: {}, list: pickMissions(S.grade, S.wrong.length, Object.keys(S.need).length), got: [], box: 0, att: 0 };
+  return S.today;
+}
+const bump = (k, n = 1) => { const c = today().c; c[k] = (c[k] || 0) + n; }, best = (k, n) => { const c = today().c; c[k] = Math.max(c[k] || 0, n); };
+const ready = m => !today().got.includes(m) && (today().c[MISSIONS[m][1]] || 0) >= MISSIONS[m][2];
+const gift = () => !today().att || today().list.some(ready) || !today().box && today().got.length >= today().list.length;
+
+// 더 공부할 것: S.need['과목|학년|주제'] = 앞으로 맞혀야 할 횟수. 틀리면 생기고, 힌트 없이 맞히면 줄고, 0이 되면 완료
+const needKey = q => q.tp && q.lv ? `${q.s}|${Math.ceil(q.lv / 3)}|${q.tp}` : null;
+function studyMark(q, ok, helped) {
+  const k = needKey(q); if (!k) return '';
+  if (!ok) { const n = S.need[k]; delete S.need[k]; S.need[k] = n ? Math.min(5, n + 1) : 3; const all = Object.keys(S.need); if (all.length > 30) delete S.need[all[0]]; return ''; }
+  if (!S.need[k] || helped) return '';
+  if (--S.need[k]) return '';
+  delete S.need[k]; S.done = [[k, day()], ...S.done.filter(d => d[0] !== k)].slice(0, 30); return q.tp;
+}
+
+// 과목별 난이도: S.skill[과목] = [단계, 점수]. 점수가 40이면 한 단계 위로, -8이면 한 단계 아래로
+const UP = 40;
+const skill = s => S.skill[s] ||= [baseLv(s, S.grade), 0], lvOf = s => skill(s)[0];
+function train(q, ok, helped) {
+  const k = skill(q.s), was = k[0];
+  if (ok) k[1] += helped ? 1 : 2; else if (!q.up) k[1] -= 2; // 도전 문제는 틀려도 괜찮다
+  if (k[1] >= UP) { k[0] = clampLv(q.s, was + 1); k[1] = k[0] > was ? 0 : UP; } else if (k[1] <= -8) { k[0] = clampLv(q.s, was - 1); k[1] = k[0] < was ? 20 : 0; }
+  return k[0] > was;
+}
 const lv = i => i < 0 ? 1 : S.own[i] || 1, pal = mood => friend(S.buddy, mood, S.wear), nameOf = i => i < 0 ? '노른이' : FRIENDS[i][0], nOwn = () => Object.keys(S.own).length;
 const stars = n => `<span class="st">${icon('star')}${n}</span>`, badge = i => { const [n, c, b] = GRADES[gradeOf(i)]; return `<span class="gr" style="color:${c};background:${b}">${n}</span>`; };
-const count = right => { const l = S.log[day()] ||= { n: 0, ok: 0 }; l.n++; today().n++; if (right) { l.ok++; S.right++; } };
+const count = right => { const l = S.log[day()] ||= { n: 0, ok: 0 }; l.n++; bump('n'); if (right) { l.ok++; S.right++; } };
 
 /* ───────── 소리 ───────── */
 let ac;
@@ -115,18 +139,21 @@ function speak(q) {
 }
 
 /* ───────── 화면 틀 ───────── */
-const TABS = { home: '학습 길', play: '놀이터', shop: '상점', friends: '친구들', log: '기록' };
+const TABS = { home: '학습 길', mission: '미션', play: '놀이터', friends: '친구들', log: '기록' };
+const VIEWS = { home, quest, mission, play, friends, shop, log, note }, PARENT = { quest: 'home', shop: 'friends', note: 'log' };
+const SEG = { home: [['home', '오늘의 알'], ['quest', '모험']], friends: [['friends', '내 친구'], ['shop', '뽑기와 옷']], log: [['log', '나의 기록'], ['note', '오답 노트']] };
 let ses = null, game = null, setup = false;
-const tab = () => { const h = location.hash.slice(1); return TABS[h] ? h : 'home'; };
+const tab = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'home'; };
 const btn = (act, text, cls = '', more = '') => `<button class="btn ${cls}" data-act="${act}" ${more}>${text}</button>`;
 
 function show() {
   stopGame(); ses = null;
   if (!S.grade || setup || !nOwn()) return hello();
-  const t = tab();
+  const t = tab(), top = PARENT[t] || t;
   app.innerHTML = `<header class="top"><div class="wrap"><button class="chip" data-act="setup" aria-label="학년 바꾸기">${S.grade}학년</button><span class="chip" aria-label="연속 ${streak()}일">${icon('flame')}${streak()}</span><span class="chip" aria-label="별 ${S.pts}개">${icon('star')}<span id="pts">${S.pts}</span></span></div></header>
-  <main class="view">${{ home, play, shop, friends, log }[t]()}</main>
-  <nav class="tabs"><div class="wrap">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${icon(k)}${v}${k === 'play' && QUESTS.some((_, i) => ready(i)) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></nav>`;
+  ${SEG[top] ? `<div class="seg"><div class="wrap">${SEG[top].map(([k, v]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${v}</button>`).join('')}</div></div>` : ''}
+  <main class="view">${VIEWS[t]()}</main>
+  <nav class="tabs"><div class="wrap">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" ${k === top ? 'aria-current="page"' : ''}>${icon(k)}${v}${k === 'mission' && gift() ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></nav>`;
   if (t === 'home') { const v = $('.view'), n = $('.now') || $('.next'); if (n) v.scrollTop += n.getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight * .42; }
 }
 
@@ -162,14 +189,38 @@ function home() {
 
 /* ───────── 놀이터 ───────── */
 const hills = '<svg class="back" viewBox="0 0 400 196" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="352" cy="38" r="24" fill="#ffe14d"/><g fill="#fff"><path d="M180 88h84a16 16 0 0 0-4-32 24 24 0 0 0-46-6 20 20 0 0 0-34 38z"/><path d="M288 160h104a19 19 0 0 0-6-37 28 28 0 0 0-54-6 24 24 0 0 0-44 43z"/></g><path d="M0 170q90-46 190-8t210 6v40H0z" fill="#7cc744"/><path d="M0 186q120-26 400 0v20H0z" fill="#5cab2b"/></svg>';
-const seenCount = s => { const b = bankQuestions(s, S.grade); return `${b.filter(q => S.seen[hash(q.id)]).length} / ${b.length}문제`; };
 function play() {
   const subs = subjectsOf(S.grade), n = S.wrong.length;
-  return `<div class="wrap pad stack"><button class="tile game" data-act="game">${hills}<div><h2>구름 계단</h2><p>60초 동안 높이높이!<br>최고 기록 ${S.best}층</p></div><div class="pal">${pal()}</div></button>
+  return `<div class="wrap pad stack"><button class="tile game" data-act="game">${hills}<div><h2>구름 계단</h2><p>높이 오를수록 어려워져요<br>최고 기록 ${S.best}층</p></div><div class="pal">${pal()}</div></button>
   <button class="tile boss" data-act="boss"><div><h2>몬스터 대결</h2><p>${S.boss + 1}번째 상대<br>${MONSTERS[S.boss % MONSTERS.length][0]}</p></div>${monster(S.boss)}</button>
-  <div class="box quests"><h2>오늘의 미션</h2>${QUESTS.map(([t, k, goal, pts], i) => { const n = Math.min(goal, today()[k]), got = today().got.includes(i); return `<div><p><b>${t}</b><span class="mini"><i style="width:${n / goal * 100}%"></i></span></p>${got ? '<span class="small">받았어요</span>' : btn('claim', stars(pts), ready(i) ? 'gold' : 'line', `data-i="${i}" ${ready(i) ? '' : 'disabled'} aria-label="별 ${pts}개 받기, ${goal} 중 ${n}"`)}</div>`; }).join('')}</div>
   ${n ? `<button class="tile wrongs" data-act="wrong">${guide()}<div><h2>다시 풀기 ${n}문제</h2><p>틀렸던 문제를 맞히면 여기서 사라져요</p></div></button>` : ''}
-  <h2>과목 골라 풀기</h2><div class="subs">${subs.map((s, i) => `<button class="tile ${i === subs.length - 1 && subs.length % 2 ? 'wide' : ''}" style="--b:var(--${s});--s:var(--${s}2)" data-act="practice" data-s="${s}">${subArt(s)}<b>${SUBJ[s]}<small>${s === 'math' ? '매번 새 문제' : seenCount(s)}</small></b></button>`).join('')}</div></div>`;
+  <div><h2>과목 골라 풀기</h2><p class="small">많이 맞힐수록 단계가 오르고 문제가 어려워져요.</p></div><div class="subs">${subs.map((s, i) => `<button class="tile ${i === subs.length - 1 && subs.length % 2 ? 'wide' : ''}" style="--b:var(--${s});--s:var(--${s}2)" data-act="practice" data-s="${s}">${subArt(s)}<b>${SUBJ[s]}<small>${lvOf(s)}단계</small><span class="mini"><i style="width:${Math.max(4, skill(s)[1] / UP * 100)}%"></i></span></b></button>`).join('')}</div></div>`;
+}
+
+/* ───────── 미션: 출석, 오늘의 미션, 보물 상자 ───────── */
+function mission() {
+  const t = today(), at = (S.att - (t.att ? 1 : 0)) % 7, left = t.list.length - t.got.length;
+  return `<div class="wrap pad stack"><section class="stamps"><h2>출석 도장</h2><div>${STAMPS.map((n, i) => { const on = i < at || i === at && t.att; return `<span class="${on ? 'on' : i === at ? 'cur' : ''}">${on ? icon('check') : i === 6 ? chest(false) : icon('star')}<b>${n}</b></span>`; }).join('')}</div>${btn('stamp', t.att ? '내일 또 만나요!' : `오늘 도장 찍기 ${stars('+' + STAMPS[at])}`, 'gold', t.att ? 'disabled' : '')}<p>며칠 쉬어도 도장은 사라지지 않아요.</p></section>
+  <h1>오늘의 미션</h1><div class="box quests">${t.list.map(m => { const [name, k, goal, pts, to] = MISSIONS[m], n = Math.min(goal, t.c[k] || 0), got = t.got.includes(m); return `<div><p><b>${name}</b><span class="mini"><i style="width:${n / goal * 100}%"></i></span><span class="small">${n} / ${goal}</span></p>${got ? `<span class="ok">${icon('check')}</span>` : ready(m) ? btn('claim', stars(pts), 'gold', `data-m="${m}" aria-label="별 ${pts}개 받기"`) : `<button class="btn line" data-tab="${to}">하러 가기</button>`}</div>`; }).join('')}</div>
+  <section class="treasure"><div>${chest(!!t.box)}</div><div><h2>오늘의 보물 상자</h2><p>${t.box ? '오늘의 미션을 모두 마쳤어요. 최고예요!' : left ? `미션 ${left}개를 더 마치면 열려요.` : '열 수 있어요!'}</p>${t.box ? '' : btn('box', `열기 ${stars('+100')}`, 'gold', left ? 'disabled' : '')}</div></section>
+  <p class="small">미션은 날마다 새로 바뀌어요.</p></div>`;
+}
+
+/* ───────── 모험 ───────── */
+const where = () => ({ loop: Math.floor(S.quest / 30), reg: Math.floor(S.quest % 30 / 5), step: S.quest % 5 });
+function quest() {
+  const { loop, reg, step } = where(), [name, bg, dk, story, steps, , mon, item] = REGIONS[reg], X = [16, 50, 83, 60, 27], Y = [26, 20, 29, 58, 81];
+  return `<div class="wrap pad stack"><section class="region" style="--l:${bg};--d:${dk}"><div class="tale"><p>${loop ? `${loop + 1}번째 여행 · ` : ''}${reg + 1}번째 이야기</p><h1>${name}</h1><p>${story}</p></div>
+  <div class="trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M16 26C28 18 40 19 50 20S76 20 83 29s-9 24-23 29-24 12-33 23" fill="none" stroke="#fff" stroke-width="9" vector-effect="non-scaling-stroke" stroke-dasharray="1 17" stroke-linecap="round"/></svg>
+  ${steps.map((t, i) => `<button class="stop ${i < step ? 'was' : i === step ? 'here' : ''} ${i === 4 ? 'last' : ''}" style="left:${X[i]}%;top:${Y[i]}%" data-act="tale" ${i === step ? '' : 'disabled'} aria-label="${t}${i < step ? ' 완료' : ''}">${i < step ? icon('check') : i === 4 ? monster(mon) : i === 3 ? icon('heart') : i === 0 ? icon('lock') : i === 1 ? icon('bulb') : icon('sign')}<span>${t}</span></button>`).join('')}
+  <div class="buddy2" style="left:${X[step] + (step === 4 ? 28 : 0)}%;top:calc(${Y[step]}% - ${step === 4 ? 0 : 62}px)">${pal()}</div></div>
+  ${btn('tale', `${steps[step]} 시작!`, 'gold')}<div class="prize">${itemArt(item)}<p>대장을 이기면 <b>${S.items.includes(item) ? '별 200개' : ITEMS[item][1]}</b>${S.items.includes(item) ? '' : josa(ITEMS[item][1], '를').replace(ITEMS[item][1], '')}${S.items.includes(item) ? '를' : ''} 받아요</p></div></section>
+  <h2>여행 지도</h2><div class="regions">${REGIONS.map((x, i) => `<div style="--l:${x[1]};--d:${x[2]}" class="${i > reg ? 'far' : ''}"><b>${x[0]}</b><span>${i < reg ? '구해 냈어요!' : i === reg ? `${step} / 5` : '아직 멀어요'}</span></div>`).join('')}</div></div>`;
+}
+function startQuest() {
+  const { loop, reg, step } = where(), plus = loop + (reg > 2 ? 1 : 0), seen = seenOf(), g = S.grade, others = subjectsOf(g).filter(x => x !== 'math' && x !== 'kor');
+  const set = [() => draw('math', lvOf('math') + plus, 5, seen), () => draw('kor', lvOf('kor') + plus, 5, seen), () => mixSet(g, 5, seen, lvOf, plus, others), () => mixSet(g, 8, seen, lvOf, plus), () => mixSet(g, 9, seen, lvOf, plus)][step]();
+  start({ ...newSes('quest', set), at: S.quest, ...(step === 3 ? { hearts: 3, goal: 6 } : step === 4 ? { hearts: 3, goal: 7, mon: REGIONS[reg][6] } : {}) });
 }
 
 /* ───────── 상점: 뽑기와 꾸미기 ───────── */
@@ -178,7 +229,7 @@ function shop() {
   return `<div class="wrap pad stack"><section class="gacha"><div>${machine}</div><div><h1>친구 뽑기</h1><p>10번 안에 영웅이나 전설 친구가 꼭 나와요. <b>앞으로 ${10 - S.pity}번!</b></p><div class="row">${btn('pull', `1번 ${stars(PRICE[1])}`, 'gold', `data-n="1" ${S.pts < PRICE[1] ? 'disabled' : ''}`)}${btn('pull', `5번 ${stars(PRICE[5])}`, 'gold', `data-n="5" ${S.pts < PRICE[5] ? 'disabled' : ''}`)}</div></div></section>
   <p class="small">나올 확률: ${GRADES.map((g, i) => `${g[0]} ${RATE[i]}%`).join(', ')}. 이미 있는 친구가 나오면 레벨이 오르고, 레벨 ${MAXLV}가 넘으면 별 ${BACK}개를 돌려받아요. 별은 문제를 풀어서만 모을 수 있어요.</p>
   <h1>짝꿍 꾸미기</h1><div class="closet">${pal()}</div>
-  ${Object.entries(SLOTS).map(([slot, name]) => `<h2>${name}</h2><div class="goods">${ITEMS.map((it, i) => it[0] !== slot ? '' : `<button data-act="item" data-i="${i}" aria-pressed="${S.wear[slot] === i}" ${!S.items.includes(i) && S.pts < it[2] ? 'class="poor"' : ''}>${itemArt(i)}<b>${it[1]}</b>${S.items.includes(i) ? `<span>${S.wear[slot] === i ? '입는 중' : '입기'}</span>` : stars(it[2])}</button>`).join('')}</div>`).join('')}</div>`;
+  ${Object.entries(SLOTS).map(([slot, name]) => `<h2>${name}</h2><div class="goods">${ITEMS.map((it, i) => it[0] !== slot ? '' : `<button data-act="item" data-i="${i}" aria-pressed="${S.wear[slot] === i}" ${!S.items.includes(i) && S.pts < it[2] ? 'class="poor"' : ''}>${itemArt(i)}<b>${it[1]}</b>${S.items.includes(i) ? `<span>${S.wear[slot] === i ? '입는 중' : '입기'}</span>` : it[2] ? stars(it[2]) : '<span>모험 보상</span>'}</button>`).join('')}</div>`).join('')}</div>`;
 }
 function pullOne() {
   let g = 0, x = Math.random() * 100;
@@ -216,10 +267,47 @@ function log() {
   return `<div class="wrap pad stack"><h1>${S.name ? esc(S.name) + '의 기록' : '나의 기록'}</h1>
   <div class="box big"><div><b>${streak()}일</b><span>연속으로 했어요</span></div><div><b>${days}일</b><span>알을 깼어요</span></div><div><b>${S.right}개</b><span>한 번에 맞혔어요</span></div></div>
   <div class="box"><h3>${m + 1}월</h3><div class="cal">${[...'일월화수목금토'].map(d => `<i>${d}</i>`).join('')}${cells}</div></div>
-  <div class="box"><h3>과목별 정답률</h3>${st.length ? st.map(s => { const [r, t] = S.stat[s], p = Math.round(r / t * 100); return `<div class="bar"><span>${SUBJ[s]}</span><div><i style="width:${p}%;background:var(--${s})"></i></div><span>${p}% (${t}문제)</span></div>`; }).join('') + (weak ? `<p style="margin-top:14px"><b>${SUBJ[weak]}</b> 연습을 조금 더 하면 좋아요.</p>` : '') : '<p class="small" style="margin-top:8px">문제를 풀면 여기에 나타나요.</p>'}</div>
+  <div class="box"><h3>과목별 정답률</h3>${st.length ? st.map(s => { const [r, t] = S.stat[s], p = Math.round(r / t * 100); return `<div class="bar"><span>${SUBJ[s]}</span><div><i style="width:${p}%;background:var(--${s})"></i></div><span>${p}% (${t}문제)</span></div><p class="small lvl">지금 ${lvOf(s)}단계 · ${lvName(lvOf(s))} 수준</p>`; }).join('') + (weak ? `<p style="margin-top:14px"><b>${SUBJ[weak]}</b> 연습을 조금 더 하면 좋아요.</p>` : '') : '<p class="small" style="margin-top:8px">문제를 풀면 여기에 나타나요.</p>'}</div>
   ${online ? `<div class="box stack"><h3>가족 코드</h3>${fam ? `<div class="code">${dash(fam.code)}</div><p class="small" id="sync" role="status">${syncText()}</p><p>새 휴대폰에서 이 코드를 넣으면 기록이 이어져요. 사진을 찍거나 적어 두고, 가족에게만 알려 주세요.</p>${btn('copy', '코드 복사하기', 'line')}` : `<p>코드를 만들면 휴대폰을 바꾸거나 잃어버려도 기록을 되찾을 수 있어요. 별명과 학습 기록만 저장해요.</p>${btn('makecode', '가족 코드 만들기')}`}${btn('code', fam ? '다른 아이로 바꾸기' : '가족 코드 넣기', 'line')}</div>` : ''}
+  <div class="box"><h3>공부 점검</h3><p style="margin:8px 0 12px">더 공부할 주제 <b>${Object.keys(S.need).length}개</b>, 공부를 마친 주제 <b>${S.done.length}개</b>, 오답 노트 <b>${S.wrong.length}문제</b></p><button class="btn line" data-tab="note">오답 노트 보기</button></div>
   <div class="box stack"><h3>설정</h3>${btn('sound', S.sound ? '소리 끄기' : '소리 켜기', 'line')}${btn('setup', '학년·별명 바꾸기', 'line')}<button class="link" data-act="reset">기록 모두 지우기</button>
   <p class="small">기록은 이 휴대폰에 자동으로 저장돼요. ${online && !fam ? '브라우저의 사이트 데이터를 지우면 함께 지워지니 가족 코드를 만들어 두세요.' : ''}</p><claude-share></claude-share></div></div>`;
+}
+
+/* ───────── 오답 노트와 더 공부할 것 ───────── */
+function note() {
+  const need = Object.entries(S.need).reverse(), chip = (s, t) => `<span class="tag" style="--b:var(--${s})">${t}</span>`, part = k => k.split('|');
+  return `<div class="wrap pad stack"><div><h1>더 공부할 것</h1><p class="small">틀린 문제의 주제가 저절로 모여요. 힌트 없이 맞힐 때마다 동그라미가 채워지고, 다 채우면 완료!</p></div>
+  ${need.length ? need.map(([k, n]) => { const [s, g, tp] = part(k), all = Math.max(3, n); return `<div class="box need"><div>${chip(s, `${g}학년 ${SUBJ[s]}`)}<h3>${esc(tp)}</h3><p class="rings" aria-label="${n}번 더 맞히면 완료">${[...Array(all)].map((_, i) => `<i class="${i < all - n ? 'on' : ''}"></i>`).join('')}<span class="small">${n}번 더!</span></p></div><button class="btn" data-act="study" data-k="${esc(k)}">공부하기</button></div>`; }).join('') : `<div class="box empty">${pal()}<p><b>지금은 더 공부할 것이 없어요.</b><br>문제를 풀다가 틀리면 여기에 모아 둘게요.</p></div>`}
+  ${S.done.length ? `<h2>공부를 마친 주제 ${S.done.length}개</h2><div class="box">${S.done.slice(0, 12).map(([k, d]) => { const [s, g, tp] = part(k); return `<p class="fin">${icon('check')}<span><b>${esc(tp)}</b> ${g}학년 ${SUBJ[s]}</span><span class="small">${+d.slice(5, 7)}월 ${+d.slice(8)}일</span></p>`; }).join('')}</div>` : ''}
+  <h1 style="margin-top:12px">오답 노트</h1>${S.wrong.length ? `${btn('wrong', `다시 풀기 (${Math.min(10, S.wrong.length)}문제)`)}<p class="small">다시 풀어서 맞히면 노트에서 사라져요. 눌러서 풀이를 읽고, 이해했으면 체크해요.</p>
+  ${S.wrong.map((q, i) => `<details class="box wq"><summary>${chip(q.s, SUBJ[q.s])}${q.ok ? `<span class="okd">${icon('check')}이해했어요</span>` : ''}<b>${rich(q.q)}</b></summary>${q.art?.clock ? clockArt(...q.art.clock) : q.art?.dots ? dotsArt(q.art.dots) : ''}${why2(q, q.my)}<button class="btn line" data-act="got" data-i="${i}" aria-pressed="${!!q.ok}">${q.ok ? '체크 지우기' : '이해했어요'}</button></details>`).join('')}` : '<div class="box"><p>틀린 문제가 없어요. 멋져요!</p></div>'}</div>`;
+}
+// 틀린 까닭 설명: 내 답과 정답, 풀이, 내가 고른 답에 대한 설명
+function why2(q, my) {
+  const i = my ? q.o?.indexOf(my) ?? -1 : -1, about = i > 0 && q.n?.[i] || tip(q, my);
+  return `<dl class="cmp">${my ? `<div class="mine"><dt>내 답</dt><dd>${rich(my)}</dd></div>` : ''}<div class="right"><dt>정답</dt><dd>${rich(q.a)}</dd></div></dl><p><b>풀이</b> ${rich(q.e)}</p>${about ? `<p><b>${i > 0 ? '내가 고른 답은' : '확인해 봐요'}</b> ${rich(about)}</p>` : ''}`;
+}
+// 숫자 답이 어떻게 빗나갔는지 보고 도움말 고르기
+function tip(q, my) {
+  if (q.t === 'ord') return my ? '문장의 첫 낱말은 대문자로 시작하고, 마지막 낱말에는 문장 부호가 붙어 있어요.' : '';
+  if (q.t !== 'num' || !my) return '';
+  const a = +q.a, b = +my, d = Math.abs(a - b);
+  if (!a || !b) return '';
+  if ([10, .1, 100, .01].some(k => Math.abs(b / a - k) < 1e-6)) return '숫자는 맞았어요! 소수점의 자리나 0의 개수를 다시 살펴봐요.';
+  if (my.length > 1 && [...my].reverse().join('') === q.a) return '숫자의 순서가 바뀌었어요. 자리를 확인해 봐요.';
+  if (d === 1) return '1만큼 차이 나요. 거의 다 왔어요! 천천히 다시 계산해 봐요.';
+  if ((d === 10 || d === 100) && /[+\-×]/.test(q.q)) return `${d}만큼 차이 나요. 받아올림이나 받아내림을 빠뜨리지 않았는지 살펴봐요.`;
+  return '';
+}
+// 공부 카드: 문제를 풀기 전에 먼저 읽어 보기
+let plan = null;
+function studyCard(k) {
+  const [s, g, tp] = k.split('|'), set = topicSet(s, +g, tp, s === 'math' ? 7 : 5, seenOf());
+  if (!set.length) { delete S.need[k]; save(); return show(); }
+  const ex = s === 'math' ? set.splice(0, Math.min(2, Math.max(0, set.length - 1))) : set; plan = set;
+  const lines = [...new Set(ex.map(q => s === 'math' ? '' : q.id.includes('~') || s === 'eng' ? q.e : `${q.q.replace(/\?$/, '')} → ${q.a === 'O' ? '맞아요' : q.a === 'X' ? '아니에요' : q.a}. ${q.e}`))];
+  modal(`<div class="card"><span class="tag" style="--b:var(--${s})">${g}학년 ${SUBJ[s]}</span><h2>${esc(tp)}</h2><p>먼저 천천히 읽어 봐요.</p>${s === 'math' ? ex.map(q => `<div class="ex"><b>${rich(q.q)}</b>${q.art?.clock ? clockArt(...q.art.clock) : q.art?.dots ? dotsArt(q.art.dots) : ''}<p>${rich(q.e)}</p><p class="a">답: ${rich(q.a)}</p></div>`).join('') : `<ul>${lines.map(l => `<li>${rich(l)}</li>`).join('')}</ul>`}</div>${btn('gostudy', `읽었어요! ${set.length}문제 풀기`)}${btn('stay', '나중에', 'line')}`);
 }
 
 /* ───────── 문제 풀기 ───────── */
@@ -240,18 +328,18 @@ function next() {
 const mix = q => { let o; do o = shuffle(q.o); while (o.join(' ') === q.a); return o; };
 const plain = s => s.replace(/[{}]/g, '');
 function drawQ() {
-  const { q, o, sel, txt, put, shown, out, hint } = cur, boss = ses.kind === 'boss', ab = abilityOf(S.buddy), right = shown && ans() === q.a, can = q.t === 'num' ? txt : q.t === 'ord' ? put.length === o.length : sel != null;
+  const { q, o, sel, txt, put, shown, out, hint } = cur, life = ses.hearts !== undefined, boss = ses.mon !== undefined, ab = abilityOf(S.buddy), right = shown && ans() === q.a, can = q.t === 'num' ? txt : q.t === 'ord' ? put.length === o.length : sel != null;
   const old = $('.q'), y = old?.scrollTop || 0;
   let body = '';
   if (q.t === 'mc' || q.t === 'ox') body = `<div class="opts ${q.t === 'ox' ? 'two ox' : o.every(x => plain(x).length < 7) ? 'two' : ''}">${o.map((x, i) => `<button class="opt ${q.t === 'ox' ? x : ''} ${shown ? x === q.a ? 'good' : i === sel ? 'bad' : '' : i === sel ? 'on' : ''}" data-act="opt" data-i="${i}" ${out.includes(i) ? 'disabled' : ''} aria-pressed="${i === sel}">${rich(x)}</button>`).join('')}</div>`;
   if (q.t === 'num') body = `<div class="num" aria-live="polite">${txt}</div>${shown ? '' : `<div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '.', 0, '지움'].map(k => `<button data-act="key" data-k="${k}">${k}</button>`).join('')}</div>`}`;
   if (q.t === 'ord') body = `<div class="slots">${put.map((k, i) => `<button class="word" data-act="unput" data-i="${i}">${esc(o[k])}</button>`).join('')}</div><div class="words">${o.map((w, i) => `<button class="word" data-act="put" data-i="${i}" ${put.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`;
   const again = ses.miss[q.id];
-  app.innerHTML = `<header class="qtop"><div class="wrap"><button class="x" data-act="quit" aria-label="그만하기">${icon('close')}</button>${boss ? `<div class="hearts" aria-label="남은 하트 ${ses.hearts}개">${icon('heart').repeat(ses.hearts)}</div>` : ''}<div class="prog ${boss ? 'hp' : ''}" role="progressbar" aria-label="${boss ? '몬스터 체력' : '진행'}" aria-valuemin="0" aria-valuemax="${ses.total}" aria-valuenow="${ses.solved}"><i style="width:${boss ? (7 - ses.solved) / 7 * 100 : ses.solved / ses.total * 100}%"></i></div>${ses.kind === 'daily' ? `<div class="e">${egg(ses.solved / ses.total, (S.hatched - (ses.queue.length ? 0 : 1)) % 30)}</div>` : boss ? '' : `<b>${ses.solved}/${ses.total}</b>`}</div></header>
-  <main class="q"><div class="wrap"><span class="tag" style="--b:var(--${q.s})">${SUBJ[q.s]}${again && !shown ? ' · 한 번 더!' : ''}</span>
-  ${boss ? `<div class="arena ${shown ? right ? 'hit' : 'ouch' : ''}">${pal(shown && !right ? 'sad' : '')}<b>${MONSTERS[S.boss % MONSTERS.length][0]}</b>${monster(ses.lvl, shown && right)}</div>` : ''}<div class="ask">${boss ? '' : pal(shown && !right ? 'sad' : '')}<div class="say">${canSpeak ? `<button class="spk" data-act="speak" aria-label="문제 듣기">${icon('sound')}</button>` : ''}${rich(q.q)}</div></div>
+  app.innerHTML = `<header class="qtop"><div class="wrap"><button class="x" data-act="quit" aria-label="그만하기">${icon('close')}</button>${life ? `<div class="hearts" aria-label="남은 하트 ${ses.hearts}개">${icon('heart').repeat(ses.hearts)}</div>` : ''}<div class="prog ${boss ? 'hp' : ''}" role="progressbar" aria-label="${boss ? '몬스터 체력' : '진행'}" aria-valuemin="0" aria-valuemax="${ses.total}" aria-valuenow="${ses.solved}"><i style="width:${boss ? (ses.goal - ses.solved) / ses.goal * 100 : ses.solved / (ses.goal || ses.total) * 100}%"></i></div>${ses.kind === 'daily' ? `<div class="e">${egg(ses.solved / ses.total, (S.hatched - (ses.queue.length ? 0 : 1)) % 30)}</div>` : life ? '' : `<b>${ses.solved}/${ses.total}</b>`}</div></header>
+  <main class="q"><div class="wrap"><div class="tags"><span class="tag" style="--b:var(--${q.s})">${SUBJ[q.s]}${q.lv ? ` ${q.lv}단계` : ''}${again && !shown ? ' · 한 번 더!' : ''}</span>${q.up ? '<span class="tag hard">도전 문제! 별 +5</span>' : ''}</div>
+  ${boss ? `<div class="arena ${shown ? right ? 'hit' : 'ouch' : ''}">${pal(shown && !right ? 'sad' : '')}<b>${MONSTERS[ses.mon % MONSTERS.length][0]}</b>${monster(ses.mon, shown && right)}</div>` : ''}<div class="ask">${boss ? '' : pal(shown && !right ? 'sad' : '')}<div class="say">${canSpeak ? `<button class="spk" data-act="speak" aria-label="문제 듣기">${icon('sound')}</button>` : ''}${rich(q.q)}</div></div>
   ${q.art ? q.art.clock ? clockArt(...q.art.clock) : dotsArt(q.art.dots) : ''}${hint && !shown ? `<p class="hint" role="status">${icon('bulb')}<span>${rich(hint)}</span></p>` : ''}${body}</div></main>
-  <footer class="foot ${shown ? right ? 'good' : 'bad' : ''}"><div class="wrap">${shown ? `<div class="fb" role="status"><h2>${right ? ses.combo > 2 ? `${ses.combo}번 연속 정답!` : pick(['정답이에요!', '잘했어요!', '훌륭해요!']) : `정답은 ${rich(q.a)}`}</h2><p>${rich(q.e)}</p>${cur.plus ? `<p class="plus">${stars('+' + cur.plus)}</p>` : ''}</div>${btn('next', '계속하기', right ? 'green' : 'red')}` : `<div class="row"><button class="btn line help" data-act="help" ${ab.id === 'shield' || !ses.help || cur.helped ? 'disabled' : ''} aria-label="${ab.name}, ${ses.help}번 남았어요">${icon('bulb')}<span>${ab.act}<small>${ab.id === 'shield' && ses.help ? '자동 · ' : ''}${ses.help}번 남음</small></span></button>${btn('check', '확인', '', can ? '' : 'disabled')}</div>`}</div></footer>`;
+  <footer class="foot ${shown ? right ? 'good' : 'bad' : ''}"><div class="wrap">${shown ? `<div class="fb" role="status"><h2>${right ? ses.combo > 2 ? `${ses.combo}번 연속 정답!` : pick(['정답이에요!', '잘했어요!', '훌륭해요!']) : '괜찮아요, 같이 살펴봐요!'}</h2>${right ? `<p>${rich(q.e)}</p>` : why2(q, ans())}${cur.done ? `<p class="grew">'${esc(cur.done)}' 공부를 마쳤어요! 별 +20</p>` : ''}${cur.grew ? `<p class="grew">${SUBJ[q.s]} 난이도가 ${lvOf(q.s)}단계로 올랐어요!</p>` : ''}${cur.plus ? `<p class="plus">${stars('+' + cur.plus)}</p>` : ''}</div>${btn('next', '계속하기', right ? 'green' : 'red')}` : `<div class="row"><button class="btn line help" data-act="help" ${ab.id === 'shield' || !ses.help || cur.helped ? 'disabled' : ''} aria-label="${ab.name}, ${ses.help}번 남았어요">${icon('bulb')}<span>${ab.act}<small>${ab.id === 'shield' && ses.help ? '자동 · ' : ''}${ses.help}번 남음</small></span></button>${btn('check', '확인', '', can ? '' : 'disabled')}</div>`}</div></footer>`;
   $('.q').scrollTop = y;
 }
 const ans = () => { const { q, o, sel, txt, put } = cur; return q.t === 'num' ? String(Number(txt)) === String(Number(q.a)) ? q.a : txt : q.t === 'ord' ? put.map(i => o[i]).join(' ') : o[sel]; };
@@ -276,7 +364,7 @@ function help() {
   ses.help--; cur.helped = true; cur.hint = t; save(); drawQ(); beep(SND.tap);
 }
 function check() {
-  const q = cur.q, ok = ans() === q.a, first = !ses.miss[q.id], boss = ses.kind === 'boss', g = gradeOf(S.buddy);
+  const q = cur.q, ok = ans() === q.a, first = !ses.miss[q.id], life = ses.hearts !== undefined, g = gradeOf(S.buddy);
   // '두 번 기회' 짝꿍은 틀린 답을 한 번 막아 준다
   if (!ok && first && !cur.helped && ses.help && abilityOf(S.buddy).id === 'shield') {
     ses.help--; cur.helped = true; cur.hint = `${nameOf(S.buddy)}${josa(nameOf(S.buddy), '가')} 막아 줬어요! 다시 한 번 생각해 봐요.`;
@@ -285,41 +373,54 @@ function check() {
   }
   cur.shown = true; cur.plus = 0;
   if (first) {
-    count(ok);
+    count(ok); cur.grew = train(q, ok, cur.helped); cur.done = studyMark(q, ok, cur.helped);
+    if (ok) { bump(q.s); if (!cur.helped) bump('solo'); if (q.up) bump('hard'); if (ses.kind === 'wrong') bump('again'); }
     const st = S.stat[q.s] ||= [0, 0]; st[1]++; if (ok) { st[0]++; ses.first++; }
     if (q.s !== 'math') S.seen[hash(q.id)] = (S.seen[hash(q.id)] || 0) + 1;
   }
   ses.queue.shift();
   if (ok) {
-    ses.solved++; ses.combo++; today().combo = Math.max(today().combo, ses.combo);
+    ses.solved++; ses.combo++; best('combo', ses.combo);
     // 별: 한 번에 10개, 힌트를 쓰면 5개, 다시 풀어 맞히면 3개 + 등급·레벨·연속 보너스
-    cur.plus = first ? (cur.helped ? 5 : 10) + g + lv(S.buddy) - 1 + (ses.combo > 2 ? 2 : 0) : 3;
+    cur.plus = first ? (cur.helped ? 5 : 10) + g + lv(S.buddy) - 1 + (ses.combo > 2 ? 2 : 0) + (q.up ? 5 : 0) + (cur.grew ? 30 : 0) + (cur.done ? 20 : 0) : 3;
     S.pts += cur.plus; ses.pts += cur.plus;
     if (ses.kind === 'wrong' && first) S.wrong = S.wrong.filter(w => w.id !== q.id);
   } else {
     ses.combo = 0; ses.miss[q.id] = 1;
-    if (boss) ses.hearts--; else ses.queue.push(q); // 틀린 문제는 끝에서 다시 나온다
-    if (!S.wrong.some(w => w.id === q.id)) S.wrong = [q, ...S.wrong].slice(0, 40);
+    if (life) ses.hearts--; else ses.queue.push(q); // 틀린 문제는 끝에서 다시 나온다
+    S.wrong = [{ ...q, my: ans(), ok: 0 }, ...S.wrong.filter(w => w.id !== q.id)].slice(0, 40);
   }
-  if (boss && (ses.solved >= 7 || !ses.hearts)) {
-    ses.queue = []; ses.win = ses.solved >= 7;
-    if (ses.win) { S.boss++; today().boss++; S.pts += 80; ses.pts += 80; }
+  if (life && (ses.solved >= ses.goal || !ses.hearts)) { ses.queue = []; ses.lost = ses.solved < ses.goal; }
+  if (!ses.queue.length && !ses.lost) {
+    if (ses.kind === 'study') bump('study');
+    let won = 0;
+    if (ses.kind === 'boss') { S.boss++; won = 80; }
+    if (ses.mon !== undefined) bump('boss');
+    if (ses.kind === 'quest' && ses.at === S.quest) {
+      const reg = Math.floor(S.quest % 30 / 5), item = REGIONS[reg][7], last = S.quest % 5 === 4;
+      won = last ? 100 : 30 + reg * 5; S.quest++; bump('quest');
+      if (last) { if (S.items.includes(item)) won += 100; else { S.items.push(item); ses.item = item; } }
+    }
+    S.pts += won; ses.pts += won;
   }
   if (ses.kind === 'daily' && !ses.queue.length) {
-    const f = S.hatched % 30; S.log[day()] = { ...S.log[day()], done: 1, f }; S.hatched++; S.daily = null;
+    const f = S.hatched % 30; S.log[day()] = { ...S.log[day()], done: 1, f }; S.hatched++; S.daily = null; bump('egg');
     ses.text = gain(f).text; const bonus = 100 + Math.min(7, streak()) * 10; S.pts += bonus; ses.pts += bonus;
   }
   save(); drawQ(); beep(ok ? SND.ok : SND.no);
   $('.foot .btn').focus({ preventScroll: true });
 }
 function finish() {
-  const { kind, first, total, pts, win, lvl, text } = ses, f = (S.hatched + 29) % 30, daily = kind === 'daily', boss = kind === 'boss';
-  const title = daily ? `${FRIENDS[f][0]}, 안녕!` : boss ? win ? `${MONSTERS[lvl % MONSTERS.length][0]}${josa(MONSTERS[lvl % MONSTERS.length][0], '를')} 이겼어요!` : '아깝다! 다시 도전해요' : first === total ? '모두 한 번에 맞혔어요!' : '끝까지 해냈어요!';
-  app.innerHTML = `<main class="end"><div class="wrap"><h1>${title}</h1>${daily ? `<p>${badge(f)} ${text === '새 친구!' ? '새 친구가 알에서 태어났어요.' : `이미 친구라서 ${text}`}</p>` : ''}
-  <div class="hatch">${daily ? `<div class="f">${friend(f)}</div><div class="s">${shell}</div><div class="g">${egg(1, f)}</div>` : `<div class="f">${boss && !win ? monster(lvl) : pal()}</div>`}</div>
-  <div class="score"><span><b>+${pts}</b>모은 별</span>${boss ? '' : `<span><b>${first}/${total}</b>한 번에 정답</span>`}${daily ? `<span><b>${streak()}일</b>연속 도전</span>` : ''}</div>
-  ${daily ? btn('pal', `${FRIENDS[f][0]}${hasFinal(FRIENDS[f][0]) ? '과' : '와'} 짝꿍 하기`, '', `data-i="${f}"`) + btn('home', '계속하기', 'line') : (boss ? btn('boss', win ? '다음 몬스터' : '다시 도전') : '') + btn('home', '계속하기', boss ? 'line' : '')}</div></main>`;
-  beep(boss && !win ? SND.no : SND.win); ses = { over: true, kind };
+  const { kind, first, total, pts, lost, mon, text, at, item } = ses, f = (S.hatched + 29) % 30, daily = kind === 'daily', isQuest = kind === 'quest', foe = mon === undefined ? '' : MONSTERS[mon % MONSTERS.length][0];
+  const reg = isQuest ? REGIONS[Math.floor(at % 30 / 5)] : null, last = isQuest && at % 5 === 4;
+  const title = lost ? '아깝다! 다시 도전해요' : daily ? `${FRIENDS[f][0]}, 안녕!` : foe ? `${foe}${josa(foe, '를')} 이겼어요!` : isQuest ? `${reg[4][at % 5]} 통과!` : first === total ? '모두 한 번에 맞혔어요!' : '끝까지 해냈어요!';
+  const line = lost ? '틀린 문제는 놀이터의 다시 풀기에 모아 두었어요.' : daily ? `${badge(f)} ${text === '새 친구!' ? '새 친구가 알에서 태어났어요.' : `이미 친구라서 ${text}`}` : last ? reg[8] : isQuest ? `다음은 ${reg[4][at % 5 + 1]}!` : '';
+  const pic = daily ? `<div class="f">${friend(f)}</div><div class="s">${shell}</div><div class="g">${egg(1, f)}</div>` : `<div class="f">${lost && foe ? monster(mon) : item !== undefined ? friend(S.buddy, '', { ...S.wear, [ITEMS[item][0]]: item }) : pal(lost ? 'sad' : '')}</div>`;
+  app.innerHTML = `<main class="end"><div class="wrap"><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}
+  <div class="hatch">${pic}</div>
+  <div class="score"><span><b>+${pts}</b>모은 별</span>${mon === undefined && !lost ? `<span><b>${first}/${total}</b>한 번에 정답</span>` : ''}${daily ? `<span><b>${streak()}일</b>연속 도전</span>` : ''}</div>
+  ${daily ? btn('pal', `${FRIENDS[f][0]}${hasFinal(FRIENDS[f][0]) ? '과' : '와'} 짝꿍 하기`, '', `data-i="${f}"`) + btn('home', '계속하기', 'line') : kind === 'boss' ? btn('boss', lost ? '다시 도전' : '다음 몬스터') + btn('home', '계속하기', 'line') : isQuest && lost ? btn('request', '다시 도전') + btn('home', '모험 지도로', 'line') : btn('home', isQuest ? '모험 지도로' : kind === 'study' || kind === 'wrong' ? '노트로 가기' : '계속하기')}</div></main>`;
+  beep(lost ? SND.no : SND.win); ses = { over: true, kind };
 }
 const hasFinal = w => (w.charCodeAt(w.length - 1) - 44032) % 28 > 0;
 
@@ -342,7 +443,7 @@ function tick() {
   if (game.left <= 0) endGame();
 }
 function ask() {
-  let q; do q = quick(S.grade); while (q.q === game.q?.q); game.q = q; game.o = shuffle([q.a, q.w]); game.lock = false;
+  const g = Math.min(6, Math.ceil(lvOf('math') / 3) + Math.floor(game.up / 12)); let q; do q = quick(g); while (q.q === game.q?.q); game.q = q; game.o = shuffle([q.a, q.w]); game.lock = false;
   $('#gq').textContent = q.q;
   document.querySelectorAll('.cl').forEach((c, i) => { c.className = 'cl ' + 'ab'[i]; $('span', c).textContent = game.o[i]; });
   const h = $('.hop'); h.style.transition = 'none'; h.style.transform = ''; h.offsetWidth; h.style.transition = '';
@@ -357,7 +458,7 @@ function hop(i) {
 }
 function stopGame() { if (game) clearInterval(game.timer); game = null; }
 function endGame() {
-  const up = game.up, rec = up > S.best; won = up * 2; stopGame(); if (rec) S.best = up; today().up = Math.max(today().up, up); S.pts += won; save();
+  const up = game.up, rec = up > S.best; won = up * 2; stopGame(); if (rec) S.best = up; best('up', up); S.pts += won; save();
   app.innerHTML = `<main class="end"><div class="wrap"><h1>${rec ? '새로운 최고 기록!' : '높이 올라갔어요!'}</h1><div class="hatch"><div class="f">${pal()}</div></div><div class="score"><span><b>+${won}</b>모은 별</span><span><b>${up}층</b>이번 기록</span><span><b>${S.best}층</b>최고 기록</span></div>${btn('game', '한 번 더')}${btn('leave', '놀이터로', 'line')}</div></main>`;
   beep(SND.win); ses = { over: true, kind: 'game' };
 }
@@ -368,18 +469,23 @@ function modal(html) { $('dialog')?.remove(); document.body.insertAdjacentHTML('
 /* ───────── 누르기 ───────── */
 const again = () => { const v = $('.view')?.scrollTop || 0; show(); if ($('.view')) $('.view').scrollTop = v; }; // 보던 자리 그대로 다시 그리기
 const go = t => { ses = null; if (location.hash === '#' + t) show(); else location.hash = t; };
+const prize = n => { S.pts += n; save(); again(); beep(SND.win); };
 const canBegin = () => { $('[data-act=begin]').disabled = !$('.grades [aria-pressed=true]') || !!$('.starters') && !$('.starters [aria-pressed=true]'); };
+const BACKTO = { daily: 'home', shop: 'shop', quest: 'quest', study: 'note', wrong: 'note' };
 const ACT = {
   grade(b) { const v = $('#name').value; document.querySelectorAll('.grades .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); $('#name').value = v; },
   starter(b) { document.querySelectorAll('.starters button').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); beep(SND.tap); },
-  begin() { const g = +$('.grades [aria-pressed=true]').dataset.g; if (g !== S.grade) S.daily = null; S.grade = g; S.name = $('#name').value.trim(); const st = $('.starters [aria-pressed=true]'); if (st) { S.own[st.dataset.i] = 1; S.buddy = +st.dataset.i; } setup = false; save(); navigator.storage?.persist?.().catch(() => { }); go(tab()); },
+  begin() { const g = +$('.grades [aria-pressed=true]').dataset.g; if (g !== S.grade) { S.daily = null; S.skill = {}; S.today = null; } S.grade = g; S.name = $('#name').value.trim(); const st = $('.starters [aria-pressed=true]'); if (st) { S.own[st.dataset.i] = 1; S.buddy = +st.dataset.i; } setup = false; save(); navigator.storage?.persist?.().catch(() => { }); go(tab()); },
   setup() { setup = true; hello(); },
   daily() {
     if (doneToday()) return show();
-    if (S.daily?.date !== day() || S.daily.grade !== S.grade) { S.daily = newSes('daily', dailySet(S.grade, seenOf())); save(); }
+    if (S.daily?.date !== day() || S.daily.grade !== S.grade) { S.daily = newSes('daily', dailySet(S.grade, seenOf(), lvOf)); save(); }
     start(S.daily);
   },
-  practice(b) { start(newSes('practice', draw(b.dataset.s, S.grade, b.dataset.s === 'math' ? 9 : 10, seenOf()))); },
+  practice(b) { start(newSes('practice', draw(b.dataset.s, lvOf(b.dataset.s), 10, seenOf()))); },
+  study(b) { studyCard(b.dataset.k); },
+  gostudy() { $('dialog').close(); start(newSes('study', plan)); },
+  got(b) { const q = S.wrong[+b.dataset.i]; q.ok = q.ok ? 0 : 1; save(); const v = $('.view').scrollTop, open = [...document.querySelectorAll('.wq')].map(d => d.open); show(); document.querySelectorAll('.wq').forEach((d, i) => { d.open = open[i]; }); $('.view').scrollTop = v; beep(SND.tap); },
   wrong() { start(newSes('wrong', S.wrong.slice(0, 10))); },
   opt(b) { if (!cur.shown) { cur.sel = +b.dataset.i; drawQ(); beep(SND.tap); } },
   key(b) { if (cur.shown) return; const k = b.dataset.k; cur.txt = k === '지움' ? cur.txt.slice(0, -1) : k === '.' && (cur.txt.includes('.') || !cur.txt) || cur.txt.length > 8 ? cur.txt : cur.txt + k; drawQ(); },
@@ -391,19 +497,26 @@ const ACT = {
     modal(`${pal('sad')}<h2>그만할까요?</h2><p>${ses.kind === 'daily' ? '여기까지 한 것은 저장돼요. 오늘 안에 이어서 할 수 있어요.' : '지금 멈추면 처음부터 다시 해야 해요.'}</p>${btn('stay', '계속 풀기')}${btn('leave', '그만하기', 'line')}`);
   },
   stay() { $('dialog').close(); },
-  leave() { const k = ses?.kind; $('dialog')?.close(); go(k === 'daily' ? 'home' : 'play'); },
-  home() { go({ daily: 'home', shop: 'shop' }[ses?.kind] || 'play'); },
-  boss() { start({ ...newSes('boss', bossSet(S.grade, seenOf())), hearts: 3, lvl: S.boss }); },
+  leave() { const k = ses?.kind; $('dialog')?.close(); go(BACKTO[k] || 'play'); },
+  
+  home() { go(BACKTO[ses?.kind] || 'play'); },
+  boss() { start({ ...newSes('boss', mixSet(S.grade, 9, seenOf(), lvOf)), hearts: 3, goal: 7, mon: S.boss % MONSTERS.length }); },
   help,
-  claim(b) { const i = +b.dataset.i; if (!ready(i)) return; today().got.push(i); S.pts += QUESTS[i][3]; save(); again(); beep(SND.win); },
+claim(b) { const m = b.dataset.m; if (!ready(m)) return; today().got.push(m); prize(MISSIONS[m][3]); },
+  stamp() { const t = today(); if (t.att) return; const n = STAMPS[S.att % 7]; t.att = 1; S.att++; prize(n); },
+  box() { const t = today(); if (t.box || t.got.length < t.list.length) return; t.box = 1; prize(100); },
+  tale() { const { reg, step } = where(), x = REGIONS[reg]; modal(`${step === 4 ? monster(x[6]) : guide()}<h2>${x[4][step]}</h2><p>${x[5][step]}</p>${btn('goquest', '도전!', 'gold')}${btn('stay', '나중에', 'line')}`); },
+  goquest() { $('dialog').close(); startQuest(); },
+  request: startQuest,
   pull(b) { const n = +b.dataset.n; if (S.pts < PRICE[n]) return; S.pts -= PRICE[n]; const got = [...Array(n)].map(pullOne); save(); reveal(got); },
   item(b) {
     const i = +b.dataset.i, [slot, name, price] = ITEMS[i];
     if (S.items.includes(i)) { if (S.wear[slot] === i) delete S.wear[slot]; else S.wear[slot] = i; save(); again(); return beep(SND.tap); }
+    if (!price) return modal(`${itemArt(i)}<h2>${name}</h2><p>모험에서 ${REGIONS.find(x => x[7] === i)[0]}의 대장을 이기면 받을 수 있어요.</p>${btn('stay', '알겠어요')}`);
     if (S.pts < price) return modal(`${itemArt(i)}<h2>별이 ${price - S.pts}개 더 필요해요</h2><p>문제를 풀거나 미션을 하면 별을 모을 수 있어요.</p>${btn('stay', '알겠어요')}`);
     modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${price}개로 살까요? 지금 별이 ${S.pts}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
   },
-  buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep(SND.win); },
+  buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || !price || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep(SND.win); },
   pal(b) { const t = ses?.kind === 'shop' ? 'friends' : 'home'; S.buddy = +b.dataset.i; save(); go(t); },
   meet(b) { const i = +b.dataset.i, a = abilityOf(i); modal(`${friend(i, '', i === S.buddy ? S.wear : null)}<h2>${nameOf(i)} ${badge(i)}</h2><p>레벨 ${lv(i)}${lv(i) < MAXLV ? '' : ' (최고)'}<br><b>${a.name}</b>: ${a.say}<br>한 판에 ${helpOf(i)}번 · 정답마다 보너스 별 +${gradeOf(i) + lv(i) - 1}</p>${i === S.buddy ? '' : btn('pal2', '짝꿍 하기', '', `data-i="${i}"`)}${btn('stay', '닫기', 'line')}`); },
   pal2(b) { $('dialog').close(); S.buddy = +b.dataset.i; save(); show(); },

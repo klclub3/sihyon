@@ -6,11 +6,17 @@ function cleanSave(x) {
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const list = v => Array.isArray(v) ? v : [];
   const ent = (v, ok, n) => Object.entries(v && typeof v === 'object' ? v : {}).filter(([k]) => ok.test(k)).slice(-n);
-  const SUB = /^(kor|math|int|soc|sci|eng)$/, DATE = /^\d{4}-\d\d-\d\d$/;
+  const SUB = /^(kor|math|int|soc|sci|eng)$/, DATE = /^\d{4}-\d\d-\d\d$/, NEED = /^(kor|math|int|soc|sci|eng)\|[1-6]\|[^<>"&|]{1,40}$/;
   const quiz = q => {
     if (!q || !SUB.test(q.s) || !/^(mc|ox|num|ord)$/.test(q.t) || !str(q.q, 400) || !str(q.a, 200)) return null;
     const r = { id: str(q.id, 500), s: q.s, t: q.t, q: str(q.q, 400), a: str(q.a, 200), e: str(q.e, 400) };
     if (q.t !== 'num') { r.o = list(q.o).slice(0, 12).map(o => str(o, 200)); if (q.t !== 'ord' ? !r.o.includes(r.a) : r.o.join(' ') !== r.a) return null; }
+    if (q.lv) r.lv = int(q.lv, 18, 1);
+    if (q.up) r.up = 1;
+    if (q.tp) r.tp = str(q.tp, 40);
+    if (Array.isArray(q.n)) r.n = q.n.slice(0, 4).map(o => str(o, 250));
+    if (q.my) r.my = str(q.my, 200);
+    if (q.ok) r.ok = 1;
     if (q.en) r.en = str(q.en, 100);
     if (Array.isArray(q.art?.clock)) r.art = { clock: [int(q.art.clock[0], 12, 1), int(q.art.clock[1], 59)] };
     else if (q.art?.dots) r.art = { dots: int(q.art.dots, 20, 1) };
@@ -27,7 +33,10 @@ function cleanSave(x) {
   const items = [...new Set(list(x.items).map(i => int(i, 99)))].slice(0, 100), t = x.today || {};
   return {
     v: 1, pts: old ? int(x.right) * 10 + hatched * 100 : int(x.pts), own, items, wear: Object.fromEntries(ent(x.wear, /^(hat|face|neck|back)$/, 4).map(([k, v]) => [k, int(v, 99)]).filter(([, v]) => items.includes(v))),
-    pity: int(x.pity, 9), boss: int(x.boss, 1e5), today: DATE.test(t.d) ? { d: t.d, n: int(t.n, 1e4), combo: int(t.combo, 1e4), up: int(t.up, 1000), boss: int(t.boss, 1000), got: list(t.got).slice(0, 8).map(g => int(g, 8)) } : null,
+    pity: int(x.pity, 9), boss: int(x.boss, 1e5), need: Object.fromEntries(ent(x.need, NEED, 30).map(([k, v]) => [k, int(v, 5, 1)])), done: list(x.done).slice(0, 30).filter(d => Array.isArray(d) && NEED.test(d[0]) && DATE.test(d[1])).map(d => [d[0], d[1]]),
+    quest: int(x.quest, 1e5), att: int(x.att, 1e5),
+    skill: Object.fromEntries(ent(x.skill, SUB, 6).map(([k, v]) => [k, [int(v?.[0], 18, 1), int(v?.[1], 40, -8)]])),
+    today: DATE.test(t.d) && t.c ? { d: t.d, c: Object.fromEntries(ent(t.c, /^[a-z]{1,6}$/, 20).map(([k, v]) => [k, int(v, 1e4)])), list: list(t.list).slice(0, 5).map(m => str(m, 6)).filter(m => /^(egg|many|combo|kor|math|int|soc|sci|eng|solo|hard|up|boss|quest|again|study)$/.test(m)), got: list(t.got).slice(0, 5).map(m => str(m, 6)), box: int(t.box, 1), att: int(t.att, 1) } : null,
     at: int(x.at, 1e14), name: str(x.name, 10), grade: int(x.grade, 6), sound: x.sound !== false,
     hatched: int(x.hatched, 1e5), buddy: int(x.buddy ?? -1, 41, -1), right: int(x.right), best: int(x.best, 1000),
     seen: Object.fromEntries(ent(x.seen, /^[0-9a-z]{1,8}$/, 5000).map(([k, v]) => [k, int(v)])),
