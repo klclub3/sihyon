@@ -1,5 +1,5 @@
 // 인터넷이 있으면 새 파일을, 없으면 저장해 둔 파일을 보여 줍니다.
-const C = 'todayegg-v5';
+const C = 'todayegg-v6';
 const FILES = ['./', 'css/style.css', 'js/data.js', 'js/terms.js', 'js/questions.js', 'js/quest.js', 'js/art.js', 'js/clean.js', 'js/sound.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));

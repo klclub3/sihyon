@@ -32,7 +32,8 @@ function cleanSave(x) {
   const own = old ? Object.fromEntries([...Array(Math.min(30, hatched))].map((_, i) => [i, 1])) : Object.fromEntries(ent(x.own, /^([0-9]|[1-3][0-9]|4[01])$/, 42).map(([k, v]) => [k, int(v, 5, 1)]));
   const items = [...new Set(list(x.items).map(i => int(i, 99)))].slice(0, 100), t = x.today || {};
   return {
-    v: 1, pts: old ? int(x.right) * 10 + hatched * 100 : int(x.pts), own, items, wear: Object.fromEntries(ent(x.wear, /^(hat|face|neck|back)$/, 4).map(([k, v]) => [k, int(v, 99)]).filter(([, v]) => items.includes(v))),
+    v: 1, pts: old ? int(x.right) * 10 + hatched * 100 : int(x.pts), own, items, wear: Object.fromEntries(ent(x.wear, /^(hat|face|neck|back|hand)$/, 5).map(([k, v]) => [k, int(v, 99)]).filter(([, v]) => items.includes(v))),
+    tickets: list(x.tickets).slice(0, 100).filter(k => Array.isArray(k) && /^(wish|gift1|gift5)$/.test(k[0]) && DATE.test(k[1])).map(k => [k[0], k[1], DATE.test(k[2]) ? k[2] : '']),
     pity: int(x.pity, 9), boss: int(x.boss, 1e5), need: Object.fromEntries(ent(x.need, NEED, 30).map(([k, v]) => [k, int(v, 5, 1)])), done: list(x.done).slice(0, 30).filter(d => Array.isArray(d) && NEED.test(d[0]) && DATE.test(d[1])).map(d => [d[0], d[1]]),
     quest: int(x.quest, 1e5), att: int(x.att, 1e5),
     skill: Object.fromEntries(ent(x.skill, SUB, 6).map(([k, v]) => [k, [int(v?.[0], 18, 1), int(v?.[1], 40, -8)]])),

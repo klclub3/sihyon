@@ -6,7 +6,7 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── 저장: 이 기기(localStorage)가 먼저, 가족 코드가 있으면 서버(Neon)에도 ───────── */
 const KEY = 'todayegg:v1';
-const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null, quest: 0, att: 0, skill: {}, need: {}, done: [] });
+const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null, pts: 0, own: {}, items: [], wear: {}, pity: 0, boss: 0, today: null, quest: 0, att: 0, skill: {}, need: {}, done: [], tickets: [] });
 let S = fresh();
 try { const j = localStorage.getItem(KEY); if (j) S = cleanSave(JSON.parse(j)); } catch { }
 let cloud = null, busy = false, dirty = false;
@@ -116,7 +116,7 @@ function train(q, ok, helped) {
   return k[0] > was;
 }
 const lv = i => i < 0 ? 1 : S.own[i] || 1, pal = mood => friend(S.buddy, mood, S.wear), nameOf = i => i < 0 ? '노른이' : FRIENDS[i][0], nOwn = () => Object.keys(S.own).length;
-const stars = n => `<span class="st">${icon('star')}${n}</span>`, badge = i => { const [n, c, b] = GRADES[gradeOf(i)]; return `<span class="gr" style="color:${c};background:${b}">${n}</span>`; };
+const stars = n => `<span class="st">${icon('star')}${comma(n)}</span>`, badge = i => { const [n, c, b] = GRADES[gradeOf(i)]; return `<span class="gr" style="color:${c};background:${b}">${n}</span>`; };
 const count = right => { const l = S.log[day()] ||= { n: 0, ok: 0 }; l.n++; bump('n'); if (right) { l.ok++; S.right++; } };
 
 /* ───────── 소리 ───────── */
@@ -136,7 +136,7 @@ function speak(q) {
 /* ───────── 화면 틀 ───────── */
 const TABS = { home: '학습 길', mission: '미션', play: '놀이터', friends: '친구들', log: '기록' };
 const VIEWS = { home, quest, mission, play, friends, shop, log, note, set: settings }, PARENT = { quest: 'home', shop: 'friends', note: 'log' };
-const SEG = { home: [['home', '오늘의 알'], ['quest', '모험']], friends: [['friends', '내 친구'], ['shop', '뽑기와 옷']], log: [['log', '나의 기록'], ['note', '오답 노트']] };
+const SEG = { home: [['home', '오늘의 알'], ['quest', '모험']], friends: [['friends', '내 친구'], ['shop', '상점']], log: [['log', '나의 기록'], ['note', '오답 노트']] };
 let ses = null, game = null, setup = false;
 const tab = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'home'; };
 const btn = (act, text, cls = '', more = '') => `<button class="btn ${cls}" data-act="${act}" ${more}>${text}</button>`;
@@ -145,7 +145,7 @@ function show() {
   stopGame(); ses = null;
   if (!S.grade || setup || !nOwn()) return hello();
   const t = tab(), top = PARENT[t] || t;
-  app.innerHTML = `<header class="top"><div class="wrap"><button class="chip" data-act="setup" aria-label="학년 바꾸기">${S.grade}학년</button><span class="chip" aria-label="연속 ${streak()}일">${icon('flame')}${streak()}</span><span class="chip" aria-label="별 ${S.pts}개">${icon('star')}<span id="pts">${S.pts}</span></span><button class="gear" data-tab="set" aria-label="설정" ${t === 'set' ? 'aria-current="page"' : ''}>${icon('gear')}</button></div></header>
+  app.innerHTML = `<header class="top"><div class="wrap"><button class="chip" data-act="setup" aria-label="학년 바꾸기">${S.grade}학년</button><span class="chip" aria-label="연속 ${streak()}일">${icon('flame')}${streak()}</span><span class="chip" aria-label="별 ${S.pts}개">${icon('star')}<span id="pts">${comma(S.pts)}</span></span><button class="gear" data-tab="set" aria-label="설정" ${t === 'set' ? 'aria-current="page"' : ''}>${icon('gear')}</button></div></header>
   ${SEG[top] ? `<div class="seg"><div class="wrap">${SEG[top].map(([k, v]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${v}</button>`).join('')}</div></div>` : ''}
   <main class="view">${VIEWS[t]()}</main>
   <nav class="tabs"><div class="wrap">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" ${k === top ? 'aria-current="page"' : ''}>${icon(k)}${v}${k === 'mission' && gift() ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></nav>`;
@@ -223,8 +223,16 @@ const PRICE = { 1: 100, 5: 450 }, RATE = [60, 28, 10, 2], MAXLV = 5, BACK = 50;
 function shop() {
   return `<div class="wrap pad stack"><section class="gacha"><div>${machine}</div><div><h1>친구 뽑기</h1><p>10번 안에 영웅이나 전설 친구가 꼭 나와요. <b>앞으로 ${10 - S.pity}번!</b></p><div class="row">${btn('pull', `1번 ${stars(PRICE[1])}`, 'gold', `data-n="1" ${S.pts < PRICE[1] ? 'disabled' : ''}`)}${btn('pull', `5번 ${stars(PRICE[5])}`, 'gold', `data-n="5" ${S.pts < PRICE[5] ? 'disabled' : ''}`)}</div></div></section>
   <p class="small">나올 확률: ${GRADES.map((g, i) => `${g[0]} ${RATE[i]}%`).join(', ')}. 이미 있는 친구가 나오면 레벨이 오르고, 레벨 ${MAXLV}가 넘으면 별 ${BACK}개를 돌려받아요. 별은 문제를 풀어서만 모을 수 있어요.</p>
+  ${ticketShop()}
   <h1>짝꿍 꾸미기</h1><div class="closet">${pal()}</div>
   ${Object.entries(SLOTS).map(([slot, name]) => `<h2>${name}</h2><div class="goods">${ITEMS.map((it, i) => it[0] !== slot ? '' : `<button data-act="item" data-i="${i}" aria-pressed="${S.wear[slot] === i}" ${!S.items.includes(i) && S.pts < it[2] ? 'class="poor"' : ''}>${itemArt(i)}<b>${it[1]}</b>${S.items.includes(i) ? `<span>${S.wear[slot] === i ? '입는 중' : '입기'}</span>` : it[2] ? stars(it[2]) : '<span>모험 보상</span>'}</button>`).join('')}</div>`).join('')}</div>`;
+}
+// 별로 바꾸는 진짜 선물권. S.tickets = [종류, 산 날, 쓴 날(아직이면 '')]
+const md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
+function ticketShop() {
+  const mine = S.tickets.map((t, i) => [...t, i]), left = mine.filter(t => !t[2]), used = mine.filter(t => t[2]);
+  return `<h1>아빠 선물 가게</h1><div class="box tix">${Object.entries(TICKETS).map(([k, [name, price, say]]) => `<div>${ticketArt(k)}<div><b>${name}</b><p>${say}</p><span class="mini"><i style="width:${Math.min(100, S.pts / price * 100)}%"></i></span><p class="small">${S.pts >= price ? '바꿀 수 있어요!' : `별 ${comma(price - S.pts)}개 더 모으기`}</p></div>${btn('ticket', stars(price), 'gold', `data-k="${k}" ${S.pts < price ? 'disabled' : ''} aria-label="${name}, 별 ${comma(price)}개"`)}</div>`).join('')}</div>
+  ${mine.length ? `<h2>내 선물권</h2>${left.map(([k, d, , i]) => `<div class="box have">${ticketArt(k)}<div><b>${TICKETS[k][0]}</b><p class="small">${md(d)}에 바꿨어요</p></div>${btn('useticket', '쓰기', '', `data-i="${i}"`)}</div>`).join('')}${used.length ? `<div class="box">${used.map(([k, , u]) => `<p class="fin">${icon('check')}<span><b>${TICKETS[k][0]}</b></span><span class="small">${md(u)}에 썼어요</span></p>`).join('')}</div>` : ''}` : ''}`;
 }
 function pullOne() {
   let g = 0, x = Math.random() * 100;
@@ -517,17 +525,26 @@ claim(b) { const m = b.dataset.m; if (!ready(m)) return; today().got.push(m); pr
     const i = +b.dataset.i, [slot, name, price] = ITEMS[i];
     if (S.items.includes(i)) { if (S.wear[slot] === i) delete S.wear[slot]; else S.wear[slot] = i; save(); again(); return beep('wear'); }
     if (!price) return modal(`${itemArt(i)}<h2>${name}</h2><p>모험에서 ${REGIONS.find(x => x[7] === i)[0]}의 대장을 이기면 받을 수 있어요.</p>${btn('stay', '알겠어요')}`);
-    if (S.pts < price) return modal(`${itemArt(i)}<h2>별이 ${price - S.pts}개 더 필요해요</h2><p>문제를 풀거나 미션을 하면 별을 모을 수 있어요.</p>${btn('stay', '알겠어요')}`);
-    modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${price}개로 살까요? 지금 별이 ${S.pts}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
+    if (S.pts < price) return modal(`${itemArt(i)}<h2>별이 ${comma(price - S.pts)}개 더 필요해요</h2><p>문제를 풀거나 미션을 하면 별을 모을 수 있어요.</p>${btn('stay', '알겠어요')}`);
+    modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${price}개로 살까요? 지금 별이 ${comma(S.pts)}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
   },
   buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || !price || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep('wear'); },
+  ticket(b) { const k = b.dataset.k, [name, price] = TICKETS[k]; modal(`${ticketArt(k)}<h2>${name}</h2><p>별 ${comma(price)}개로 바꿀까요?<br>바꾸면 별이 ${comma(S.pts - price)}개 남아요.</p>${btn('buyticket', `바꾸기 ${stars(price)}`, 'gold', `data-k="${k}"`)}${btn('stay', '더 모을래요', 'line')}`); },
+  buyticket(b) {
+    const k = b.dataset.k, [name, price] = TICKETS[k]; $('dialog').close(); if (S.pts < price) return;
+    if (S.tickets.length >= 100) { const i = S.tickets.findLastIndex(t => t[2]); if (i < 0) return; S.tickets.splice(i, 1); } // 오래전에 쓴 것부터 정리
+    S.pts -= price; S.tickets.unshift([k, day(), '']); save(); again(); beep('rare');
+    modal(`${ticketArt(k)}<h2>${name}을 얻었어요!</h2><p>쓰고 싶을 때 '내 선물권'에서 쓰기를 눌러요.</p>${btn('stay', '좋아요!')}`);
+  },
+  useticket(b) { const i = +b.dataset.i, [k] = S.tickets[i]; modal(`${ticketArt(k)}<h2>${TICKETS[k][0]}</h2><p>아빠에게 이 화면을 보여 주세요.<br><b>약속한 선물을 받은 뒤에</b> 아빠가 눌러요. 한 번 쓰면 되돌릴 수 없어요.</p>${btn('doneticket', '아빠 확인 완료', 'gold', `data-i="${i}"`)}${btn('stay', '아직 안 쓸래요', 'line')}`); },
+  doneticket(b) { const t = S.tickets[+b.dataset.i]; $('dialog').close(); if (!t || t[2]) return; t[2] = day(); save(); again(); beep('win'); },
   pal(b) { const t = ses?.kind === 'shop' ? 'friends' : 'home'; S.buddy = +b.dataset.i; save(); go(t); },
   meet(b) { const i = +b.dataset.i, a = abilityOf(i); modal(`${friend(i, '', i === S.buddy ? S.wear : null)}<h2>${nameOf(i)} ${badge(i)}</h2><p>레벨 ${lv(i)}${lv(i) < MAXLV ? '' : ' (최고)'}<br><b>${a.name}</b>: ${a.say}<br>한 판에 ${helpOf(i)}번 · 정답마다 보너스 별 +${gradeOf(i) + lv(i) - 1}</p>${i === S.buddy ? '' : btn('pal2', '짝꿍 하기', '', `data-i="${i}"`)}${btn('stay', '닫기', 'line')}`); },
   pal2(b) { $('dialog').close(); S.buddy = +b.dataset.i; save(); show(); },
   game: startGame, hop(b) { hop(+b.dataset.i); },
   sw(b) { const k = b.dataset.k; setSound({ [k]: !sset[k] }); again(); $(`[data-k=${k}]`).focus({ preventScroll: true }); beep('tap'); },
   vol(b) { setSound({ vol: b.dataset.k }); again(); $(`[data-k=${b.dataset.k}]`).focus({ preventScroll: true }); },
-  reset() { modal(`<h2>기록을 모두 지울까요?</h2><p>${fam ? '이 휴대폰과 가족 코드에 저장된 ' + (S.name ? esc(S.name) + '의 ' : '이 아이의 ') : '친구들과 학습 '}기록이 사라지고 되돌릴 수 없어요. 어른과 함께 정해 주세요.</p><p id="err" role="alert"></p>${btn('stay', '지우지 않기')}${btn('wipe', '모두 지우기', 'line')}`); },
+  reset() { modal(`<h2>기록을 모두 지울까요?</h2><p>${fam ? '이 휴대폰과 가족 코드에 저장된 ' + (S.name ? esc(S.name) + '의 ' : '이 아이의 ') : '친구들과 학습 '}기록이 사라지고 되돌릴 수 없어요. 어른과 함께 정해 주세요.${S.tickets.some(t => !t[2]) ? '<br><b>아직 쓰지 않은 선물권도 사라져요!</b>' : ''}</p><p id="err" role="alert"></p>${btn('stay', '지우지 않기')}${btn('wipe', '모두 지우기', 'line')}`); },
   async wipe(b) {
     if (fam && online) { b.disabled = true; try { await api('remove', fam); } catch (e) { if (e.message !== 'no-family') { b.disabled = false; $('#err').textContent = why(e); return; } } setFam(null); }
     $('dialog')?.close(); S = fresh(); save(); go('home');
