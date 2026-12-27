@@ -25,8 +25,8 @@ svg{display:block;max-width:100%}svg text{font-family:var(--t)}.i{width:28px;hei
 .chip{display:flex;align-items:center;gap:5px;font:400 20px var(--t);min-height:44px}.chip:first-child{margin-right:auto;padding:0 14px;border-radius:14px;background:var(--soft)}.chip+.chip{margin-left:10px}
 .view{flex:1;overflow-y:auto;overscroll-behavior:contain}
 .tabs{flex:none;border-top:2px solid var(--line);background:var(--bg);padding-bottom:var(--safe)}
-.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-block:6px}
-.tabs button{display:grid;justify-items:center;gap:1px;padding:5px 0;border-radius:14px;font-size:14px;font-weight:700;color:var(--sub);border:2px solid transparent}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding-block:6px}
+.tabs button{position:relative;display:grid;justify-items:center;gap:1px;padding:5px 0;border-radius:14px;font-size:14px;font-weight:700;color:var(--sub);border:2px solid transparent}
 .tabs [aria-current]{background:var(--pick);border-color:var(--pickl);color:var(--ink)}
 
 /* 학습 길 */
@@ -110,3 +110,23 @@ dialog{border:0;border-radius:24px;padding:22px;width:min(360px,calc(100% - 32px
 @media(max-height:640px){.ask>svg{width:66px}.ask{margin:4px 0 10px}.keys button{min-height:44px}.opt{min-height:52px}.num{min-height:50px;margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hatch .g{display:none}}
 .code{font:400 38px/1.2 var(--t);letter-spacing:.04em;text-align:center;padding:12px 4px;border-radius:16px;background:light-dark(#fff3cf,#4d3f12);-webkit-user-select:text;user-select:text}dialog .code{margin:14px 0 4px}dialog input{text-align:center;font-size:22px!important}dialog #err{color:var(--no);margin:8px 0 12px;font-weight:700}
+.dot{position:absolute;top:3px;right:18%;width:13px;height:13px;border-radius:50%;background:#ef4b45;border:2px solid var(--bg)}
+.btn.gold{--b:#ffc531;--s:#d99a06;color:#3b2c00}.btn.gold:disabled{--b:var(--line);--s:transparent;color:var(--sub)}
+.st{display:inline-flex;align-items:center;gap:3px;font:400 1em var(--t);white-space:nowrap}.st .i{width:1.15em;height:1.15em}
+.gr{display:inline-block;font:700 14px/1.3 "Noto Sans KR",sans-serif;padding:2px 9px;border-radius:8px;vertical-align:middle}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.starters button{border-radius:20px;border:3px solid var(--line);padding:8px 4px 10px;background:var(--card);display:grid;justify-items:center}.starters svg{width:82px}.starters b{font:400 21px var(--t)}.starters span{font-size:14px;color:var(--sub);font-weight:700}.starters [aria-pressed=true]{border-color:#ffb800;background:light-dark(#fff3cf,#4d3f12)}
+.boss{--b:#6b4fc4;--s:#48319a;display:flex;align-items:center;justify-content:space-between;padding:10px 20px 6px}.boss h2{font-size:27px}.boss p{font-weight:700}.boss svg{width:118px;flex:none}
+.quests>div{display:flex;align-items:center;gap:14px;margin-top:12px}.quests p{flex:1;font-size:16px}.quests .btn{width:92px;min-height:46px;font-size:19px;padding:4px}.quests .small{width:92px;text-align:center}.mini{display:block;height:12px;border-radius:6px;background:var(--soft);margin-top:5px;overflow:hidden}.mini i{display:block;height:100%;background:#ffb800;border-radius:6px}
+.subs small{display:block;font:700 13px/1.4 "Noto Sans KR",sans-serif}
+.gacha{display:grid;grid-template-columns:38% 1fr;gap:14px;align-items:center;background:#4db8f2;color:#08304c;border-radius:26px;padding:16px}.gacha p{margin:6px 0 12px;font-size:15px;font-weight:500}.gacha .btn{padding:6px;font-size:18px;flex-wrap:wrap;gap:0 6px}.gacha .btn:disabled{--b:#ffffff80;color:#08304c}
+.closet{background:light-dark(#fff3cf,#3d3413);border-radius:26px;padding:22px 0 10px}.closet svg{width:180px;margin:auto;overflow:visible}
+.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}.goods button{display:grid;justify-items:center;align-content:space-between;gap:4px;min-height:132px;border-radius:20px;border:3px solid transparent;background:var(--soft);padding:10px 4px}.goods svg{height:52px;width:84px;overflow:visible}.goods .st svg{width:20px;height:20px}.goods b{font-size:14px;line-height:1.25}.goods span{font-size:15px;font-weight:700}.goods [aria-pressed=true]{border-color:#ffb800;background:light-dark(#fff3cf,#4d3f12)}.poor{opacity:.72}
+.dex button{display:grid;justify-items:center;gap:3px}.dex .gr{font-size:13px}.pair p{font-size:15px;font-weight:500}.pair svg{overflow:visible}.ask>svg,.buddy svg,.hop svg,.pal svg,.hatch svg,dialog svg{overflow:visible}
+.hearts{display:flex}.hearts .i{width:26px}.hp i{background:linear-gradient(#ff8a80 40%,#e5383b 0)!important;float:right}
+.arena{display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px;padding:8px 18px 4px;border-radius:20px;background:linear-gradient(#8d78dc 72%,#5b45a8 0);color:#fff;flex:none}.arena svg{width:88px;overflow:visible}.arena b{align-self:center;font:400 19px var(--t);text-align:center}.hit svg:last-child{animation:bump .35s}.hit svg:first-child{animation:dash .35s}.ouch svg:first-child{animation:bump .35s}@keyframes bump{30%{transform:translateX(10px) rotate(9deg)}60%{transform:translateX(-8px) rotate(-6deg)}}@keyframes dash{40%{transform:translateX(36px)}}.arena+.ask .say::before{display:none}
+.hint{display:flex;gap:9px;align-items:center;background:light-dark(#fff3cf,#4d3f12);border-radius:16px;padding:10px 14px;margin:0 0 12px;font-weight:700;font-size:16px}.hint .i{flex:none}
+.help{font-size:17px;gap:7px;text-align:left;padding:6px 10px}.help .i{flex:none}.help small{display:block;font:700 13px/1.3 "Noto Sans KR",sans-serif;color:var(--sub)}.opt:disabled{opacity:.28;text-decoration:line-through;cursor:default}.plus{font-size:20px!important}
+.end.g1{background:#a5d8ff}.end.g2{background:#dcb8ff}.end.g3{background:#ffb52e}.g1 .hatch::before,.g2 .hatch::before,.g3 .hatch::before{background:#fff9}.end .btn.gold{box-shadow:0 5px 0 #a87400}
+.five{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-block:auto}.five div{width:104px;background:#fff;border-radius:20px;padding:10px 4px;display:grid;justify-items:center;gap:3px;animation:pop .5s calc(var(--k)*.18s) cubic-bezier(.3,1.6,.5,1) both}.five svg{width:76px}.five b{font:400 18px var(--t)}.five span{font-size:14px;font-weight:700}
+@media(max-width:380px){.starters svg{width:70px}.tabs button{font-size:13px}.chip+.chip{margin-left:4px}}
+.btn.gold:not(:disabled) .st path{fill:#fff;stroke:#a87400}

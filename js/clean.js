@@ -19,14 +19,20 @@ function cleanSave(x) {
   let daily = null;
   if (x.daily && DATE.test(x.daily.date)) {
     const d = x.daily, queue = list(d.queue).slice(0, 10).map(quiz).filter(Boolean), solved = int(d.solved, 10);
-    if (queue.length && queue.length + solved === 10) daily = { kind: 'daily', date: d.date, grade: int(d.grade, 6, 1), queue, solved, total: 10, miss: Object.fromEntries(Object.keys(d.miss || {}).slice(0, 10).map(k => [k.slice(0, 500), 1])), first: int(d.first, 10), combo: int(d.combo, 100) };
+    if (queue.length && queue.length + solved === 10) daily = { kind: 'daily', date: d.date, grade: int(d.grade, 6, 1), queue, solved, total: 10, miss: Object.fromEntries(Object.keys(d.miss || {}).slice(0, 10).map(k => [k.slice(0, 500), 1])), first: int(d.first, 10), combo: int(d.combo, 100), help: int(d.help, 4), pts: int(d.pts, 1e4) };
   }
+  // 예전 기록에는 별과 친구 목록이 없으니 그동안 한 만큼 채워 줍니다
+  const old = x.pts === undefined, hatched = int(x.hatched, 1e5);
+  const own = old ? Object.fromEntries([...Array(Math.min(30, hatched))].map((_, i) => [i, 1])) : Object.fromEntries(ent(x.own, /^([0-9]|[1-3][0-9]|4[01])$/, 42).map(([k, v]) => [k, int(v, 5, 1)]));
+  const items = [...new Set(list(x.items).map(i => int(i, 99)))].slice(0, 100), t = x.today || {};
   return {
-    v: 1, at: int(x.at, 1e14), name: str(x.name, 10), grade: int(x.grade, 6), sound: x.sound !== false,
-    hatched: int(x.hatched, 1e5), buddy: int(x.buddy ?? -1, 29, -1), right: int(x.right), best: int(x.best, 1000),
+    v: 1, pts: old ? int(x.right) * 10 + hatched * 100 : int(x.pts), own, items, wear: Object.fromEntries(ent(x.wear, /^(hat|face|neck|back)$/, 4).map(([k, v]) => [k, int(v, 99)]).filter(([, v]) => items.includes(v))),
+    pity: int(x.pity, 9), boss: int(x.boss, 1e5), today: DATE.test(t.d) ? { d: t.d, n: int(t.n, 1e4), combo: int(t.combo, 1e4), up: int(t.up, 1000), boss: int(t.boss, 1000), got: list(t.got).slice(0, 8).map(g => int(g, 8)) } : null,
+    at: int(x.at, 1e14), name: str(x.name, 10), grade: int(x.grade, 6), sound: x.sound !== false,
+    hatched: int(x.hatched, 1e5), buddy: int(x.buddy ?? -1, 41, -1), right: int(x.right), best: int(x.best, 1000),
     seen: Object.fromEntries(ent(x.seen, /^[0-9a-z]{1,8}$/, 5000).map(([k, v]) => [k, int(v)])),
     stat: Object.fromEntries(ent(x.stat, SUB, 6).map(([k, v]) => [k, [int(v?.[0]), int(v?.[1], 1e6, 1)]])),
-    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: 1, f: int(l.f, 29) } : {}) }])),
+    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: 1, f: int(l.f, 41) } : {}) }])),
     wrong: list(x.wrong).slice(0, 40).map(quiz).filter(Boolean), daily
   };
 }

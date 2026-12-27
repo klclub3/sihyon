@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), assert = require('assert'), out = pr
   const s = await require('./server.js')(), b = await chromium.launch(), errs = [];
   const phone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 780 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(s.url); return p; };
   const shot = (p, n) => out && p.waitForTimeout(400).then(() => p.screenshot({ path: `${out}/${n}.png` }));
-  const store = p => p.evaluate(() => JSON.parse(localStorage['todayegg:v1'] || 'null')), begin = async (p, g, n) => { await p.click(`[data-g="${g}"]`); await p.fill('#name', n); await p.click('[data-act=begin]'); };
+  const store = p => p.evaluate(() => JSON.parse(localStorage['todayegg:v1'] || 'null')), begin = async (p, g, n) => { await p.click(`[data-g="${g}"]`); await p.fill('#name', n); await p.click('.starters button'); await p.click('[data-act=begin]'); };
   const progress = (p, h) => p.evaluate(h => { const s = JSON.parse(localStorage['todayegg:v1']); s.hatched = h; s.right = h * 9; s.at = Date.now(); localStorage['todayegg:v1'] = JSON.stringify(s); }, h);
   const synced = p => p.waitForFunction(() => document.querySelector('#sync')?.textContent.includes('모두 저장'));
   const A = await phone(), B = await phone();

@@ -15,8 +15,26 @@ const FRIENDS = [
   ['솔이', '#3ea65c', '#278443', '#cfeed7', 'fin', 'dots', 1], ['모찌', '#ffc7d6', '#eba3b7', '#fff3f6', 'ears', 'belly', 2],
   ['번개', '#ffd83a', '#e5b511', '#fff6c4', 'horn', 'dots', 1], ['새벽이', '#5b6fd8', '#4254b5', '#d8defa', 'antenna', 'dots', 0],
   ['꼬마별', '#ffb52e', '#e09410', '#ffefc6', 'star', 'belly', 0], ['우주', '#7857c9', '#5c3da9', '#dfd3f9', 'antenna', 'stripes', 2],
-  ['무지', '#4ecb9b', '#2ca97a', '#d3f6e8', 'star', 'stripes', 1], ['햇님이', '#ff9330', '#e07412', '#ffe2c2', 'star', 'dots', 2]
+  ['무지', '#4ecb9b', '#2ca97a', '#d3f6e8', 'star', 'stripes', 1], ['햇님이', '#ff9330', '#e07412', '#ffe2c2', 'star', 'dots', 2],
+  // 여기부터는 뽑기에서만 만나는 친구
+  ['달토리', '#e9ddff', '#c3aeea', '#ffffff', 'ears', 'dots', 0], ['바삭이', '#e8a04c', '#c67d2a', '#ffeccc', 'round', 'stripes', 1], ['민트', '#7fe3c4', '#4fc3a0', '#eafff7', 'leaf', 'dots', 2],
+  ['불꽃이', '#ff5a36', '#d63a1b', '#ffd9a8', 'flame', 'belly', 0], ['꿀비', '#ffd640', '#dfa911', '#fff5c9', 'antenna', 'stripes', 1, '#d9f3ff'], ['바람개비', '#5cc9e8', '#319fc0', '#e3f9ff', 'star', 'stripes', 2, '#ffffff'],
+  ['깜냥이', '#4a4563', '#322e47', '#d9d3ee', 'ears', 'belly', 2], ['장미', '#ff5c93', '#d73a71', '#ffe0ec', 'crown', 'dots', 0], ['숲지기', '#2f9e6b', '#1c7b4f', '#d7f5e3', 'horn', 'stripes', 1, '#c9f29b'],
+  ['유니', '#ffffff', '#d5d9f2', '#ffe3f1', 'unicorn', 'belly', 0, '#ffc4e1'], ['용용이', '#28b487', '#128a63', '#fff0a8', 'horn', 'belly', 1, '#ffb52e'], ['은하', '#4d3fb8', '#352a8c', '#cfe4ff', 'crown', 'dots', 0, '#8fd3ff']
 ];
+// 등급: 0 일반, 1 희귀, 2 영웅, 3 전설
+const GRADES = [['일반', '#5b6b80', '#e8edf4'], ['희귀', '#1479d6', '#d8edff'], ['영웅', '#8a3fc7', '#f0dfff'], ['전설', '#b86a00', '#ffe9a6']];
+const gradeOf = i => i < 0 ? 0 : i > 38 ? 3 : i > 32 || i === 17 || i === 29 ? 2 : i > 29 || [5, 9, 13, 16, 20, 22, 26].includes(i) ? 1 : 0;
+const STARTERS = [0, 1, 2];
+// 힌트 능력
+const ABILITY = [
+  { id: 'erase', name: '오답 지우개', say: '틀린 보기를 지워 줘요.', act: '오답 지우기' },
+  { id: 'peek', name: '살짝 보기', say: '정답의 첫 글자나 숫자를 알려 줘요.', act: '살짝 보기' },
+  { id: 'teach', name: '꼬마 선생님', say: '푸는 방법을 알려 줘요.', act: '방법 듣기' },
+  { id: 'shield', name: '두 번 기회', say: '틀려도 한 번 더 고를 수 있게 막아 줘요.', act: '두 번 기회' }
+];
+const abilityOf = i => ABILITY[i < 0 ? 2 : i % 4];
+const helpOf = i => gradeOf(i) + 1; // 한 판에 쓸 수 있는 횟수
 const BODY = [
   'M60 26c26 0 40 20 40 45 0 24-16 37-40 37S20 95 20 71c0-25 14-45 40-45z',
   'M60 24c22 0 32 14 34 34 2 12 10 18 10 30 0 14-18 20-44 20S16 102 16 88c0-12 8-18 10-30 2-20 12-34 34-34z',
@@ -30,22 +48,28 @@ const TOP = {
   antenna: (c, d) => `<path d="M46 34c-2-12-6-16-10-20M74 34c2-12 6-16 10-20" stroke="${d}" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="35" cy="12" r="7" fill="#ffd23f"/><circle cx="85" cy="12" r="7" fill="#ffd23f"/>`,
   horn: () => '<path d="M34 42C26 32 26 20 30 14c8 4 16 12 18 20zM86 42c8-10 8-22 4-28-8 4-16 12-18 20z" fill="#fff3d6"/><path d="M29 24l10 2M91 24l-10 2" stroke="#e8cf9c" stroke-width="3"/>',
   fin: (c, d) => `<path d="M42 34c0-14 8-24 22-28-2 8 0 12 6 14 6 2 9 8 8 16z" fill="${d}"/>`,
+  flame: () => '<path d="M60 38C40 36 40 20 48 12c2 4 4 5 6 5 0-8 4-13 10-17 0 8 4 11 8 15 6 8 4 22-12 23z" fill="#ffb52e"/><path d="M60 38c-10-2-9-12-2-18 2 4 8 6 8 12 0 4-3 6-6 6z" fill="#fff0a0"/>',
+  crown: () => '<path d="M36 36l-4-24 15 11L60 5l13 18 15-11-4 24z" fill="#ffd23f" stroke="#e0a30c" stroke-width="2.500" stroke-linejoin="round"/><circle cx="60" cy="27" r="4" fill="#ff5d8f"/><circle cx="46" cy="29" r="3" fill="#4db8f2"/><circle cx="74" cy="29" r="3" fill="#4db8f2"/>',
+  unicorn: () => '<path d="M52 34L61 0l9 34z" fill="#ffd23f"/><path d="M55 24l12-4M57 14l8-3" stroke="#e0a30c" stroke-width="3"/><path d="M36 40C28 30 30 18 34 14c8 4 12 10 14 18zM84 40c8-10 6-22 2-26-8 4-12 10-14 18z" fill="#fff"/><path d="M50 32c-14-8-26 2-26 18 8-4 10-6 18-8z" fill="#ff9ccb"/><path d="M46 34c-8 0-14 6-15 12 6-1 10-4 16-6z" fill="#8fd3ff"/>',
   star: () => '<path d="M60 2l6 12 13 2-10 9 3 13-12-6-12 6 3-13-10-9 13-2z" fill="#ffe14d" stroke="#e9a90c" stroke-width="2" stroke-linejoin="round"/>'
 };
 let uid = 0;
 const face = (y = 62, mood = 'ok') => `<g><ellipse cx="44" cy="${y}" rx="8" ry="9.5" fill="#fff"/><ellipse cx="76" cy="${y}" rx="8" ry="9.5" fill="#fff"/><circle cx="46" cy="${y + 1}" r="5.5" fill="#2c2440"/><circle cx="74" cy="${y + 1}" r="5.5" fill="#2c2440"/><circle cx="48" cy="${y - 2}" r="2" fill="#fff"/><circle cx="76" cy="${y - 2}" r="2" fill="#fff"/><ellipse cx="33" cy="${y + 13}" rx="6" ry="4" fill="#ff7f8e" opacity=".55"/><ellipse cx="87" cy="${y + 13}" rx="6" ry="4" fill="#ff7f8e" opacity=".55"/>${mood === 'sad' ? `<path d="M53 ${y + 19}q7-7 14 0" stroke="#2c2440" stroke-width="3.5" fill="none" stroke-linecap="round"/>` : `<path d="M51 ${y + 11}h18c0 7-4 11-9 11s-9-4-9-11z" fill="#6b1f35"/><path d="M55 ${y + 19}c2-3 8-3 10 0-3 3-7 3-10 0z" fill="#ff7f8e"/>`}</g>`;
 
-function friend(i, mood) {
-  if (i < 0) return guide(mood);
-  const [name, c, d, b, top, pat, shape] = FRIENDS[i % FRIENDS.length], id = 'c' + ++uid, p = BODY[shape];
+// wear = { back, neck, face, hat } : 입은 아이템 번호
+const worn = (wear, slot) => wear?.[slot] != null && ITEMS[wear[slot]] ? ITEMS[wear[slot]][3] : '';
+const wings = c => `<g fill="${c}" stroke="#0002" stroke-width="2"><path d="M30 74C12 40-6 40 0 60c-6 6-2 16 6 18-4 10 12 18 26 8z"/><path d="M90 74c18-34 36-34 30-14 6 6 2 16-6 18 4 10-12 18-26 8z"/></g>`;
+function friend(i, mood, wear) {
+  if (i < 0) return guide(mood, wear);
+  const [name, c, d, b, top, pat, shape, wing] = FRIENDS[i % FRIENDS.length], id = 'c' + ++uid, p = BODY[shape];
   const pattern = pat === 'belly' ? '' : pat === 'dots'
     ? `<g fill="${d}"><circle cx="28" cy="54" r="5"/><circle cx="92" cy="50" r="6"/><circle cx="97" cy="70" r="4"/><circle cx="24" cy="72" r="4"/></g>`
     : `<g stroke="${d}" stroke-width="6" stroke-linecap="round"><path d="M12 62h13M12 78h15M95 62h13M93 78h15"/></g>`;
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="${name}"><ellipse cx="60" cy="112" rx="38" ry="5" fill="#000" opacity=".14"/>${TOP[top](c, d)}<path d="M36 104v8M84 104v8" stroke="${d}" stroke-width="15" stroke-linecap="round"/><path d="${p}" fill="${c}"/><clipPath id="${id}"><path d="${p}"/></clipPath><g clip-path="url(#${id})"><path d="M108 20c0 50-20 78-70 90h80z" fill="${d}" opacity=".55"/><ellipse cx="60" cy="101" rx="27" ry="19" fill="${b}"/>${pattern}<ellipse cx="42" cy="38" rx="13" ry="6" fill="#fff" opacity=".45" transform="rotate(-28 42 38)"/></g>${face(62, mood)}</svg>`;
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${name}"><ellipse cx="60" cy="112" rx="38" ry="5" fill="#000" opacity=".14"/>${worn(wear, 'back') || (wing ? wings(wing) : '')}${worn(wear, 'hat') && !/ears|round/.test(top) ? '' : TOP[top](c, d)}<path d="M36 104v8M84 104v8" stroke="${d}" stroke-width="15" stroke-linecap="round"/><path d="${p}" fill="${c}"/><clipPath id="${id}"><path d="${p}"/></clipPath><g clip-path="url(#${id})"><path d="M108 20c0 50-20 78-70 90h80z" fill="${d}" opacity=".55"/><ellipse cx="60" cy="101" rx="27" ry="19" fill="${b}"/>${pattern}<ellipse cx="42" cy="38" rx="13" ry="6" fill="#fff" opacity=".45" transform="rotate(-28 42 38)"/></g>${face(62, mood)}${worn(wear, 'neck')}${worn(wear, 'face')}${worn(wear, 'hat')}</svg>`;
 }
 // 안내 친구 '노른이': 알껍데기 모자를 쓴 병아리
-function guide(mood) {
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="노른이"><ellipse cx="60" cy="112" rx="36" ry="5" fill="#000" opacity=".14"/><path d="M46 104v7M74 104v7" stroke="#ef7d22" stroke-width="7" stroke-linecap="round"/><path d="M22 66C8 68 6 84 14 90c8-2 14-8 14-16zM98 66c14 2 16 18 8 24-8-2-14-8-14-16z" fill="#f2ab12"/><path d="${BODY[0]}" fill="#ffd035"/><path d="M96 54c10 30-8 54-46 53 26-6 42-22 46-53z" fill="#f2ab12" opacity=".7"/><ellipse cx="44" cy="62" rx="8" ry="9.5" fill="#fff"/><ellipse cx="76" cy="62" rx="8" ry="9.5" fill="#fff"/><circle cx="46" cy="63" r="5.5" fill="#2c2440"/><circle cx="74" cy="63" r="5.5" fill="#2c2440"/><circle cx="48" cy="60" r="2" fill="#fff"/><circle cx="76" cy="60" r="2" fill="#fff"/><path d="M50 74q10-7 20 0-10 ${mood === 'sad' ? 5 : 13}-20 0z" fill="#ef7d22"/><ellipse cx="34" cy="75" rx="6" ry="4" fill="#ff7f5e" opacity=".6"/><ellipse cx="86" cy="75" rx="6" ry="4" fill="#ff7f5e" opacity=".6"/><path d="M24 48C24 22 42 8 60 8s36 14 36 40l-9-7-9 8-9-8-9 8-9-8-9 8-9-8z" fill="#fff"/><path d="M78 14c12 8 18 20 18 34l-9-7-7 6c4-12 3-24-2-33z" fill="#dfe8f2"/><circle cx="46" cy="25" r="5" fill="#5cc4f5"/><circle cx="66" cy="19" r="4" fill="#ff8a8f"/></svg>`;
+function guide(mood, wear) {
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="노른이"><ellipse cx="60" cy="112" rx="36" ry="5" fill="#000" opacity=".14"/>${worn(wear, 'back')}<path d="M46 104v7M74 104v7" stroke="#ef7d22" stroke-width="7" stroke-linecap="round"/><path d="M22 66C8 68 6 84 14 90c8-2 14-8 14-16zM98 66c14 2 16 18 8 24-8-2-14-8-14-16z" fill="#f2ab12"/><path d="${BODY[0]}" fill="#ffd035"/><path d="M96 54c10 30-8 54-46 53 26-6 42-22 46-53z" fill="#f2ab12" opacity=".7"/><ellipse cx="44" cy="62" rx="8" ry="9.5" fill="#fff"/><ellipse cx="76" cy="62" rx="8" ry="9.5" fill="#fff"/><circle cx="46" cy="63" r="5.5" fill="#2c2440"/><circle cx="74" cy="63" r="5.5" fill="#2c2440"/><circle cx="48" cy="60" r="2" fill="#fff"/><circle cx="76" cy="60" r="2" fill="#fff"/><path d="M50 74q10-7 20 0-10 ${mood === 'sad' ? 5 : 13}-20 0z" fill="#ef7d22"/><ellipse cx="34" cy="75" rx="6" ry="4" fill="#ff7f5e" opacity=".6"/><ellipse cx="86" cy="75" rx="6" ry="4" fill="#ff7f5e" opacity=".6"/>${worn(wear, 'neck')}${worn(wear, 'face')}${worn(wear, 'hat') || '<path d="M24 48C24 22 42 8 60 8s36 14 36 40l-9-7-9 8-9-8-9 8-9-8-9 8-9-8z" fill="#fff"/><path d="M78 14c12 8 18 20 18 34l-9-7-7 6c4-12 3-24-2-33z" fill="#dfe8f2"/><circle cx="46" cy="25" r="5" fill="#5cc4f5"/><circle cx="66" cy="19" r="4" fill="#ff8a8f"/>'}</svg>`;
 }
 
 // 알. k: 0~1 깨진 정도, i: 안에 든 친구 번호(점무늬 색)
@@ -55,6 +79,39 @@ function egg(k, i, locked) {
   const cracks = ['M60 44l-7 9 9 7-6 9', 'M56 69l10 8-5 10', 'M62 60l14-4 5 9 12-3', 'M53 53l-13-3-5 9-12-1', 'M60 44l5-10-7-8 4-9'];
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".16"/><path d="${P}" fill="${c}"/><clipPath id="${id}"><path d="${P}"/></clipPath><g clip-path="url(#${id})"><g fill="${s}"><circle cx="36" cy="52" r="11"/><circle cx="82" cy="42" r="8"/><circle cx="66" cy="96" r="13"/><circle cx="94" cy="80" r="10"/><circle cx="28" cy="88" r="7"/><circle cx="58" cy="20" r="6"/></g><path d="M92 22c10 44-10 80-62 86h80V20z" fill="${d}" opacity=".6"/><ellipse cx="42" cy="32" rx="6" ry="13" fill="#fff" opacity=".8" transform="rotate(24 42 32)"/><g fill="none" stroke="#5a3a28" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${cracks.slice(0, Math.ceil(k * cracks.length - 1e-9)).map(p => `<path d="${p}"/>`).join('')}</g></g></svg>`;
 }
+// 패션 아이템: [자리, 이름, 값(별), 그림]  — 번호가 저장되니 새 아이템은 맨 뒤에 추가하세요.
+const SLOTS = { hat: '모자', face: '얼굴', neck: '목', back: '등' };
+const ITEMS = [
+  ['hat', '빨간 모자', 80, '<path d="M34 40C32 14 88 14 86 40z" fill="#ef4b45"/><path d="M58 40c10-8 38-8 46 0-2 5-10 5-18 4z" fill="#c22f2d"/><circle cx="60" cy="20" r="4" fill="#fff"/>'],
+  ['hat', '파티 모자', 80, '<path d="M60-4L82 38q-22 8-44 0z" fill="#2f9df0"/><path d="M50 16l18 6M45 27l30 6" stroke="#ffe14d" stroke-width="5"/><circle cx="60" cy="-2" r="7" fill="#ff7f8e"/>'],
+  ['hat', '밀짚모자', 120, '<ellipse cx="60" cy="38" rx="46" ry="10" fill="#e9b64a"/><path d="M38 37C38 8 82 8 82 37q-22 6-44 0z" fill="#ffd673"/><path d="M38 31q22 8 44 0v7q-22 6-44 0z" fill="#e5483f"/>'],
+  ['hat', '꽃 머리띠', 120, '<path d="M28 44q32-26 64 0" stroke="#5bb032" stroke-width="5" fill="none"/><g fill="#ff8fb5"><circle cx="40" cy="32" r="8"/><circle cx="80" cy="32" r="8"/></g><circle cx="60" cy="27" r="9" fill="#ffe14d"/><g fill="#fff"><circle cx="40" cy="32" r="3"/><circle cx="80" cy="32" r="3"/><circle cx="60" cy="27" r="3.500"/></g>'],
+  ['hat', '요리사 모자', 200, '<path d="M38 24C22 20 28-2 44 2c6-12 26-12 32 0 16-4 22 18 6 22z" fill="#fff" stroke="#d3dbe6" stroke-width="2"/><path d="M38 20h44v20q-22 6-44 0z" fill="#fff" stroke="#d3dbe6" stroke-width="2"/>'],
+  ['hat', '마법사 모자', 300, '<path d="M66-6c8 2 14 8 16 14l-8-2 10 32H34z" fill="#5a3fc0"/><ellipse cx="60" cy="39" rx="42" ry="8" fill="#432c9c"/><path d="M38 32q22 8 45 0" stroke="#ffd23f" stroke-width="5" fill="none"/><path d="M60 10l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#ffe14d"/>'],
+  ['hat', '황금 왕관', 500, '<path d="M34 40L28 10l18 13L60 2l14 21 18-13-6 30q-26 6-52 0z" fill="#ffd23f" stroke="#d99a06" stroke-width="2.500" stroke-linejoin="round"/><circle cx="60" cy="31" r="5" fill="#ef4b6a"/><circle cx="44" cy="32" r="3.500" fill="#2f9df0"/><circle cx="76" cy="32" r="3.500" fill="#2f9df0"/>'],
+  ['face', '동그란 안경', 80, '<g fill="#ffffff40" stroke="#4a3560" stroke-width="3.500"><circle cx="44" cy="62" r="13"/><circle cx="76" cy="62" r="13"/><path d="M57 61h6" /></g>'],
+  ['face', '선글라스', 150, '<path d="M28 54h64v6c0 16-26 16-29 2h-6c-3 14-29 14-29-2z" fill="#1f2436"/><path d="M36 58l8 0-6 8zM68 58l8 0-6 8z" fill="#6d7ba0"/>'],
+  ['face', '별 안경', 200, '<g fill="#ffe14d99" stroke="#e8890c" stroke-width="3" stroke-linejoin="round"><path d="M44 45l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z"/><path d="M76 45l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z"/></g>'],
+  ['face', '멋쟁이 수염', 120, '<path d="M60 74c-5-5-12-3-14 1-2 4-8 4-11 1 1 9 18 12 25 4 7 8 24 5 25-4-3 3-9 3-11-1-2-4-9-6-14-1z" fill="#5a3522"/>'],
+  ['face', '볼 하트', 80, '<g fill="#ff4f7b"><path d="M32 84c-14-9-6-19 0-12 6-7 14 3 0 12z"/><path d="M88 84c-14-9-6-19 0-12 6-7 14 3 0 12z"/></g>'],
+  ['neck', '나비넥타이', 80, '<path d="M60 92L42 83v18zM60 92l18-9v18z" fill="#ef4b45"/><circle cx="60" cy="92" r="5" fill="#b82c2b"/>'],
+  ['neck', '줄무늬 목도리', 120, '<path d="M24 84q36 20 72 0l2 10q-38 20-76 0z" fill="#2f9df0"/><path d="M76 94l10-3 6 21-13 3z" fill="#1a76be"/><path d="M40 92l-2 10M56 95v10M72 94l2 10" stroke="#fff" stroke-width="5"/>'],
+  ['neck', '금메달', 200, '<path d="M40 82l20 14 20-14" stroke="#ef4b45" stroke-width="6" fill="none"/><circle cx="60" cy="101" r="11" fill="#ffd23f" stroke="#d99a06" stroke-width="2.500"/><path d="M60 94l2 5 5 0-4 3 2 5-5-3-5 3 2-5-4-3 5 0z" fill="#fff"/>'],
+  ['neck', '방울 목걸이', 100, '<path d="M26 85q34 18 68 0" stroke="#ff6f91" stroke-width="7" fill="none"/><circle cx="60" cy="99" r="8" fill="#ffd23f" stroke="#d99a06" stroke-width="2"/><path d="M53 99h14M60 101v5" stroke="#9a6a00" stroke-width="2.500"/>'],
+  ['back', '빨간 망토', 200, '<path d="M34 62C14 72 6 96 4 110q14-2 22 4h68q8-6 22-4c-2-14-10-38-30-48z" fill="#e5383b"/><path d="M34 62C24 72 20 96 26 114h68c6-18 2-42-8-52z" fill="#b3252a"/>'],
+  ['back', '책가방', 120, '<rect x="8" y="58" width="104" height="46" rx="16" fill="#ff9a3d"/><path d="M14 80h92" stroke="#d9701a" stroke-width="5"/>'],
+  ['back', '나비 날개', 300, '<g stroke="#7b3fc4" stroke-width="2.500"><path d="M34 72C18 28-10 36 2 60c4 8 14 12 28 14z" fill="#c48bff"/><path d="M34 76C8 72 0 92 10 102c10 6 24-8 26-22z" fill="#ff9ccb"/><path d="M86 72c16-44 44-36 32-12-4 8-14 12-28 14z" fill="#c48bff"/><path d="M86 76c26-4 34 16 24 26-10 6-24-8-26-22z" fill="#ff9ccb"/></g>'],
+  ['back', '천사 날개', 400, wings('#ffffff')]
+];
+const itemArt = i => `<svg viewBox="${{ hat: '10 -12 100 60', face: '20 40 80 48', neck: '14 72 92 46', back: '-6 24 132 96' }[ITEMS[i][0]]}" aria-hidden="true">${ITEMS[i][3]}</svg>`;
+
+// 몬스터 대결 상대: [이름, 색, 그늘, 눈 수, 뿔 색]
+const MONSTERS = [['젤리 대장', '#8d6be8', '#6a48c4', 1, '#ffd23f'], ['바위 심술이', '#8b97a8', '#66738a', 2, '#5d4a3a'], ['늪지 투덜이', '#4fae7a', '#2f8757', 3, '#e4f58a'], ['번쩍 도깨비', '#ff8b3d', '#d8651a', 1, '#6b3fc4'], ['얼음 왕', '#64bfe6', '#3795bf', 2, '#ffffff'], ['그림자 장난꾼', '#5a4f86', '#3d3463', 3, '#ff7f8e']];
+function monster(n, sad) {
+  const [name, c, d, eyes, h] = MONSTERS[n % MONSTERS.length], X = [[60], [44, 76], [36, 60, 84]][eyes - 1], R0 = [17, 12, 10][eyes - 1];
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${name}"><ellipse cx="60" cy="113" rx="44" ry="5" fill="#000" opacity=".16"/><path d="M30 34C20 26 16 14 20 4c12 4 20 12 24 22zM90 34c10-8 14-20 10-30-12 4-20 12-24 22z" fill="${h}"/><path d="M60 18c32 0 48 24 48 52v40l-12-9-12 9-12-9-12 9-12-9-12 9-12-9-12 9V70c0-28 16-52 48-52z" fill="${c}"/><path d="M92 30c12 10 16 24 16 40v40l-12-9-12 9c12-24 16-52 8-80z" fill="${d}"/>${X.map(x => `<circle cx="${x}" cy="54" r="${R0}" fill="#fff"/>${sad ? `<path d="M${x - 5} 49l10 10M${x + 5} 49l-10 10" stroke="#2c2440" stroke-width="4" stroke-linecap="round"/>` : `<circle cx="${x - 2}" cy="56" r="${R0 * .5}" fill="#2c2440"/>`}`).join('')}${sad ? '<path d="M46 88q14-12 28 0" stroke="#2c2440" stroke-width="5" fill="none" stroke-linecap="round"/>' : '<path d="M36 78h48c0 14-10 20-24 20S36 92 36 78z" fill="#3a1733"/><path d="M44 78l6 9 6-9zM64 78l6 9 6-9z" fill="#fff"/>'}</svg>`;
+}
+const machine = `<svg viewBox="0 0 200 210" aria-hidden="true"><rect x="28" y="108" width="144" height="92" rx="18" fill="#e5483f"/><path d="M150 108h4a18 18 0 0 1 18 18v56a18 18 0 0 1-18 18h-14c12-24 16-58 10-92z" fill="#b8302c"/><circle cx="100" cy="70" r="66" fill="#d9f2ff"/><clipPath id="glass"><circle cx="100" cy="70" r="60"/></clipPath><g clip-path="url(#glass)">${[[58, 112, '#7ccf4e'], [92, 118, '#ffc531'], [126, 112, '#a566d6'], [150, 94, '#ff7f8e'], [48, 84, '#4dbdf0'], [78, 88, '#ff8f3d'], [110, 86, '#4ecb9b'], [134, 72, '#ffd83a'], [92, 62, '#ff9bb0']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="18" fill="#fff"/><path d="M${x - 18} ${y}a18 18 0 0 1 36 0z" fill="${c}"/>`).join('')}</g><ellipse cx="72" cy="34" rx="20" ry="10" fill="#fff" opacity=".8" transform="rotate(-35 72 34)"/><circle cx="72" cy="150" r="19" fill="#ffd23f"/><path d="M72 137v26" stroke="#b87a00" stroke-width="8" stroke-linecap="round"/><path d="M108 138h44v44h-44z" fill="#6d1a18"/><circle cx="130" cy="166" r="14" fill="#fff"/><path d="M116 166a14 14 0 0 1 28 0z" fill="#4dbdf0"/></svg>`;
 const shell = `<svg viewBox="0 0 160 70" aria-hidden="true"><path d="M20 12l16 14 14-14 15 14 15-14 15 14 15-14 14 14 16-14c2 34-22 54-60 54S18 46 20 12z" fill="#fffaf0"/><path d="M140 12c2 34-22 54-60 54 30-8 44-24 47-42z" fill="#f0dcbc"/></svg>`;
 
 const clockArt = (h, m) => {
@@ -65,6 +122,9 @@ const clockArt = (h, m) => {
 const dotsArt = n => `<svg class="dots" viewBox="0 0 210 86" role="img" aria-label="동그라미 그림">${[...Array(n)].map((_, i) => `<circle cx="${15 + i % 10 * 20}" cy="${22 + Math.floor(i / 10) * 40}" r="8.5" fill="${i < 10 ? '#ff7a59' : '#2f9df0'}"/>`).join('')}</svg>`;
 
 const ICON = {
+  shop: '<circle cx="16" cy="12" r="10" fill="#d9f2ff" stroke="#4db8f2" stroke-width="2"/><circle cx="12" cy="15" r="4" fill="#ff7f8e"/><circle cx="20" cy="15" r="4" fill="#ffc531"/><rect x="6" y="19" width="20" height="11" rx="3" fill="#e5483f"/><circle cx="16" cy="24.500" r="3" fill="#ffe14d"/>',
+  heart: '<path d="M16 28C-4 15 6 1 16 10 26 1 36 15 16 28z" fill="#ef4b5f"/>',
+  bulb: '<path d="M16 2a10 10 0 0 0-6 18c1 1 2 2 2 4h8c0-2 1-3 2-4A10 10 0 0 0 16 2z" fill="#ffd23f"/><path d="M12 26h8v2a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3z" fill="#8492a6"/>',
   home: '<path d="M4 15C4 8 10 3 16 3s12 5 12 12v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#ffc531"/><path d="M12 29v-8a4 4 0 0 1 8 0v8z" fill="#8a4b1f"/>',
   play: '<rect x="2" y="8" width="28" height="18" rx="9" fill="#2f9df0"/><path d="M10 13v8M6 17h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="19" r="2.2" fill="#ffe14d"/><circle cx="25" cy="15" r="2.2" fill="#ff7f8e"/>',
   friends: '<circle cx="8" cy="8" r="5" fill="#5bb032"/><circle cx="24" cy="8" r="5" fill="#5bb032"/><circle cx="16" cy="17" r="13" fill="#7ccf4e"/><circle cx="11.5" cy="16" r="2.2" fill="#2c2440"/><circle cx="20.5" cy="16" r="2.2" fill="#2c2440"/><path d="M12 21q4 4 8 0" stroke="#2c2440" stroke-width="2" fill="none" stroke-linecap="round"/>',

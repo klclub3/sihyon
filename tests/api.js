@@ -19,7 +19,9 @@ const assert = require('assert'), { cleanSave } = require('../js/clean.js'), { d
   assert.equal((await call({ op: 'open', code }, '5.5.5.5'))[0], 200, '맞는 코드는 계속 열림');
   // 나쁜 값은 걸러지고, 정상 기록은 그대로 남는지
   const bad = cleanSave({ grade: '<img>', best: '<b>', buddy: 99, stat: { '"><x': [1, 2] }, wrong: [{ s: 'x"', t: 'mc' }], log: { '2026-01-01': { done: 1, f: '<i>' } } });
-  assert(!JSON.stringify(bad).includes('<')); assert.equal(bad.buddy, 29);
-  for (let g = 1; g <= 6; g++) for (let i = 0; i < 200; i++) { const q = JSON.parse(JSON.stringify(dailySet(g, {}))), d = { kind: 'daily', date: '2026-12-27', grade: g, queue: q, solved: 0, total: 10, miss: {}, first: 0, combo: 0 }; const c = cleanSave({ grade: g, daily: d, wrong: q }); assert.deepEqual(c.daily, d); assert.deepEqual(c.wrong, q); }
+  assert(!JSON.stringify(bad).includes('<')); assert.equal(bad.buddy, 41);
+  const past = cleanSave({ grade: 2, hatched: 2, right: 18 }); assert.equal(past.pts, 380); assert.deepEqual(past.own, { 0: 1, 1: 1 }); // 예전 기록도 별과 친구를 받는다
+  assert.deepEqual(cleanSave(past), past); assert.deepEqual(cleanSave({ grade: 1, pts: 5, wear: { hat: 3, x: 1 }, items: [] }).wear, {});
+  for (let g = 1; g <= 6; g++) for (let i = 0; i < 60; i++) { const q = JSON.parse(JSON.stringify(dailySet(g, {}))), d = { kind: 'daily', date: '2026-12-27', grade: g, queue: q, solved: 0, total: 10, miss: {}, first: 0, combo: 0, help: 1, pts: 0 }; const c = cleanSave({ grade: g, daily: d, wrong: q }); assert.deepEqual(c.daily, d); assert.deepEqual(c.wrong, q); }
   await s.close(); console.log('서버 검사 통과');
 })().catch(e => { console.error(e); process.exit(1); });

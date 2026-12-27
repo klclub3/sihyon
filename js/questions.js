@@ -1,7 +1,7 @@
 // 문제를 만드는 곳. 수학은 규칙으로 매번 새로 만들고, 나머지는 data.js에서 꺼냅니다.
 // 문제 모양: { id, s: 과목, t: 'mc'|'ox'|'num'|'ord', q: 문제, a: 정답, o: 보기, e: 풀이, art?, en? }
 // 문제 글 속 {3/4} 는 화면에서 세로 분수로 보입니다.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'));
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'), require('./terms.js'));
 
 const SUBJ = { kor: '국어', math: '수학', int: '통합교과', soc: '사회', sci: '과학', eng: '영어' };
 const subjectsOf = g => g < 3 ? ['kor', 'math', 'int'] : ['kor', 'math', 'soc', 'sci', 'eng'];
@@ -45,7 +45,13 @@ const MATH = {
     () => { const h = R(1, 12), m = pick([0, 30]), f = m ? `${h}시 30분` : `${h}시`; return mc('시계가 나타내는 시각은?', f, [m ? `${h}시` : `${h}시 30분`, clock(nextH(h), m), clock(nextH(nextH(h)), 0)], m ? '긴바늘이 6을 가리키면 30분이에요.' : '긴바늘이 12를 가리키면 몇 시예요.', { clock: [h, m] }); },
     () => { const n = R(5, 19); return num('동그라미는 모두 몇 개일까요?', n, `10개씩 묶어 세면 쉬워요. 모두 ${n}개예요.`, { dots: n }); },
     () => { const n = R(11, 98); return num(`${n}보다 1만큼 더 큰 수는?`, n + 1, `${n} 바로 다음 수는 ${n + 1}`); },
-    () => { const a = R(1, 4), b = R(1, 3), c = R(1, 2); return num(`${a} + ${b} + ${c} = □`, a + b + c, `앞에서부터 차례로 더해요. ${a} + ${b} = ${a + b}, ${a + b} + ${c} = ${a + b + c}`); }
+    () => { const a = R(1, 4), b = R(1, 3), c = R(1, 2); return num(`${a} + ${b} + ${c} = □`, a + b + c, `앞에서부터 차례로 더해요. ${a} + ${b} = ${a + b}, ${a + b} + ${c} = ${a + b + c}`); },
+    () => { const a = R(11, 18), b = R(a - 9, 9); return num(`${a} - ${b} = □`, a - b, `${a}에서 ${a - 10}을(를) 먼저 빼서 10을 만들고, 남은 ${b - a + 10}을(를) 더 빼요.`); },
+    () => { const a = R(1, 6), b = R(1, 9 - a); return num(`□ + ${a} = ${a + b}`, b, `${a + b}에서 ${a}을(를) 빼면 □를 알 수 있어요.`); },
+    () => { const n = R(12, 99); return num(`${n}보다 1만큼 더 작은 수는?`, n - 1, `${n} 바로 앞의 수를 생각해요.`); },
+    () => { const T = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'], O = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'], a = R(1, 9), b = R(1, 9); return num(`'${T[a]}${O[b]}'을(를) 숫자로 쓰면?`, a * 10 + b, `${T[a]}은 ${a * 10}이고, ${O[b]}${josa(O[b], '은')} ${b}`); },
+    () => { const a = R(10, 60), d = pick([2, 5, 10]); return num(`규칙을 찾아 □를 채워요.\n${a}, ${a + d}, ${a + 2 * d}, □`, a + 3 * d, `${d}씩 커지는 규칙이에요.`); },
+    () => { const a = R(4, 9), b = R(1, a - 1); return num(`사탕이 ${a}개 있었는데 ${b}개를 먹었어요. 남은 사탕은 몇 개일까요?`, a - b, `남은 수는 뺄셈으로 구해요. ${a} - ${b}`); }
   ],
   2: [
     () => { const a = R(15, 69), b = R(13, 29); return num(`${a} + ${b} = □`, a + b, `일의 자리부터 더하고, 10이 되면 받아올림해요. 답은 ${a + b}`); },
@@ -56,7 +62,14 @@ const MATH = {
     () => { const h = R(1, 12), m = 5 * pick([1, 2, 3, 4, 5, 7, 8, 9, 10, 11]); return mc('시계가 나타내는 시각은?', clock(h, m), [clock(nextH(h), m), clock(h, 60 - m), clock(nextH(h), 60 - m)], `긴바늘이 숫자 ${m / 5}을(를) 가리키면 ${m}분이에요.`, { clock: [h, m] }); },
     () => { const a = R(1, 5), b = R(10, 95); return num(`${a} m ${b} cm는 몇 cm일까요?`, a * 100 + b, `1 m = 100 cm이므로 ${a * 100} + ${b} = ${a * 100 + b}`); },
     () => { const a = R(110, 600), d = pick([10, 100, 5]); return num(`규칙을 찾아 □를 채워요.\n${a}, ${a + d}, ${a + 2 * d}, □`, a + 3 * d, `${d}씩 커지는 규칙이에요.`); },
-    () => { const a = R(3, 8), b = R(2, 6); return num(`한 봉지에 사탕이 ${a}개씩 있어요. ${b}봉지에는 모두 몇 개 있을까요?`, a * b, `${a} × ${b} = ${a * b}`); }
+    () => { const a = R(3, 8), b = R(2, 6); return num(`한 봉지에 사탕이 ${a}개씩 있어요. ${b}봉지에는 모두 몇 개 있을까요?`, a * b, `${a} × ${b} = ${a * b}`); },
+    () => { const m = R(5, 55); return num(`1시간 ${m}분은 몇 분일까요?`, 60 + m, `1시간 = 60분이므로 60 + ${m}`); },
+    () => { const w = R(2, 6); return num(`${w}주일은 며칠일까요?`, w * 7, `1주일은 7일이므로 7 × ${w}`); },
+    () => { const a = shuffle([...Array(800)].map((_, i) => i + 150)).slice(0, 4).sort((x, y) => y - x); return mc('가장 큰 수는 어느 것일까요?', a[0], a.slice(1), '백, 십, 일의 자리 순서로 비교해요.'); },
+    () => { const a = R(2, 9), b = R(2, 9); return num(`${a}의 ${b}배는 얼마일까요?`, a * b, `${a}의 ${b}배는 ${a} × ${b}`); },
+    () => { const a = R(15, 48), b = R(12, 45); return num(`□ + ${a} = ${a + b}`, b, `${a + b} - ${a}을(를) 계산해요.`); },
+    () => { const [n, k] = pick([['삼각형', 3], ['사각형', 4], ['오각형', 5], ['육각형', 6]]); return num(`${n}의 변은 모두 몇 개일까요?`, k, `${n}의 이름에서 변의 수를 알 수 있어요. 꼭짓점의 수도 같아요.`); },
+    () => { const a = R(21, 60), b = R(5, 19), c = R(3, 15); return num(`${a} + ${b} - ${c} = □`, a + b - c, `앞에서부터 차례로 계산해요. ${a} + ${b} = ${a + b}`); }
   ],
   3: [
     () => { const a = R(125, 589), b = R(114, 398); return num(`${a} + ${b} = □`, a + b, `일, 십, 백의 자리 순서로 더하면 ${a + b}`); },
@@ -68,7 +81,14 @@ const MATH = {
     () => { const a = R(1, 4), b = R(5, 55); return num(`${a}분 ${b}초는 몇 초일까요?`, a * 60 + b, `1분 = 60초이므로 ${a * 60} + ${b} = ${a * 60 + b}`); },
     () => { const d = R(3, 9), q = R(3, 9), r = R(1, d - 1); return num(`${d * q + r} ÷ ${d}의 나머지는?`, r, `${d} × ${q} = ${d * q}, ${d * q + r} - ${d * q} = ${r}`); },
     () => { const d = R(5, 11), n = shuffle([...Array(d - 1)].map((_, i) => i + 1)).slice(0, 4).sort((x, y) => y - x); return mc('가장 큰 분수는?', `{${n[0]}/${d}}`, n.slice(1).map(x => `{${x}/${d}}`), '분모가 같으면 분자가 클수록 커요.'); },
-    () => { const r = R(3, 15); return num(`반지름이 ${r} cm인 원의 지름은 몇 cm일까요?`, r * 2, '지름은 반지름의 2배예요.'); }
+    () => { const r = R(3, 15); return num(`반지름이 ${r} cm인 원의 지름은 몇 cm일까요?`, r * 2, '지름은 반지름의 2배예요.'); },
+    () => { const a = R(12, 39), b = R(12, 29); return num(`${a} × ${b} = □`, a * b, `${a} × ${b - b % 10}과 ${a} × ${b % 10}을 구해 더해요.`); },
+    () => { const n = R(1, 9); return num(`{${n}/10}을 소수로 나타내면?`, dec(n / 10), `{1/10} = 0.1이에요. 0.1이 ${n}개인 수를 생각해요.`); },
+    () => { const a = R(1, 8), b = R(1, 9) * 100; return num(`${a} kg ${b} g은 몇 g일까요?`, a * 1000 + b, '1 kg = 1000 g이에요.'); },
+    () => { const a = R(1, 8), b = R(1, 9) * 100; return num(`${a} L ${b} mL는 몇 mL일까요?`, a * 1000 + b, '1 L = 1000 mL예요.'); },
+    () => { const a = R(3, 9), b = R(3, 9); return num(`색종이 ${a * b}장을 ${a}명이 똑같이 나누면 한 명이 몇 장씩 가질까요?`, b, `${a * b} ÷ ${a}을(를) 계산해요.`); },
+    () => { const s = R(4, 25); return num(`한 변이 ${s} cm인 정사각형의 네 변의 길이의 합은 몇 cm일까요?`, s * 4, '정사각형은 네 변의 길이가 모두 같아요. 한 변에 4를 곱해요.'); },
+    () => { const m = R(2, 40), h = R(1, 9); return mc(`${h}시 ${m}분에서 15분이 지나면?`, clock(h, m + 15), [clock(h, m + 5), clock(h + 1, m), clock(h, m + 16)], `분끼리 더해요. ${m} + 15`); }
   ],
   4: [
     () => { const a = R(112, 480), b = R(12, 48); return num(`${a} × ${b} = □`, a * b, `${a} × ${b - b % 10} = ${a * (b - b % 10)}, ${a} × ${b % 10} = ${a * (b % 10)}. 더하면 ${a * b}`); },
@@ -79,7 +99,14 @@ const MATH = {
     () => { const a = R(30, 80), b = R(30, 80); return num(`삼각형의 두 각이 ${a}°, ${b}°예요. 나머지 한 각은 몇 도일까요?`, 180 - a - b, `삼각형의 세 각의 합은 180°이므로 180 - ${a} - ${b} = ${180 - a - b}`); },
     () => { const a = R(60, 110), b = R(60, 110), c = R(60, 100); return num(`사각형의 세 각이 ${a}°, ${b}°, ${c}°예요. 나머지 한 각은 몇 도일까요?`, 360 - a - b - c, '사각형의 네 각의 합은 360°예요.'); },
     () => { const n = R(12, 98), u = pick([['만', 1e4], ['억', 1e8]]); const z = u[1]; return mc(`${n}${u[0]}을 수로 바르게 쓴 것은?`, comma(n * z), [comma(n * z / 10), comma(n * z * 10), comma(n * z / 100)], `${u[0]}은 0이 ${u[0] === '만' ? 4 : 8}개인 수예요.`); },
-    () => { const a = R(21, 89) * 10 + 5; return num(`${comma(a * 100)}원은 100원짜리 동전 몇 개와 같을까요?`, a, `${comma(a * 100)} ÷ 100 = ${a}`); }
+    () => { const a = R(21, 89) * 10 + 5; return num(`${comma(a * 100)}원은 100원짜리 동전 몇 개와 같을까요?`, a, `${comma(a * 100)} ÷ 100 = ${a}`); },
+    () => { const n = R(1001, 9899), a = Math.round(n / 100) * 100; return mc(`${comma(n)}을(를) 반올림하여 백의 자리까지 나타내면?`, comma(a), [comma(a + 100), comma(a - 100), comma(a + 200)], '십의 자리 숫자가 5 이상이면 올리고, 4 이하이면 버려요.'); },
+    () => { const a = R(20, 80); return num(`이등변삼각형에서 크기가 같은 두 각이 각각 ${a}°예요. 나머지 한 각은 몇 도일까요?`, 180 - 2 * a, `180에서 ${a}을(를) 두 번 빼요.`); },
+    () => { const d = R(6, 12), a = R(3, d - 1), b = R(1, a - 1); return mc(`{${a}/${d}} - {${b}/${d}} 의 값은?`, frac(a - b, d), [frac(a - b + 1, d), frac(a - b + 2, d), frac(a + b, d), frac(a - b + 3, d), frac(a - b + 4, d)], `분모는 그대로 두고 분자끼리 빼요. ${a} - ${b}`); },
+    () => { const a = pick([R(10, 85), 90, R(95, 175)]); return { ...mc(`크기가 ${a}°인 각은 어떤 각일까요?`, a < 90 ? '예각' : a > 90 ? '둔각' : '직각', ['예각', '직각', '둔각', '평각'], '90°보다 작으면 예각, 90°이면 직각, 90°보다 크고 180°보다 작으면 둔각이에요.') }; },
+    () => { const a = R(101, 989); return num(`${dec(a / 100)}의 10배는?`, dec(a / 10), '10배를 하면 소수점이 오른쪽으로 한 칸 옮겨져요.'); },
+    () => { const a = R(2, 9), d = R(2, 4); return num(`규칙을 찾아 □를 채워요.\n${a}, ${a * d}, ${a * d * d}, □`, a * d ** 3, `${d}씩 곱하는 규칙이에요.`); },
+    () => { const s = R(4, 18), [n, k] = pick([['정삼각형', 3], ['정사각형', 4], ['정오각형', 5], ['정육각형', 6]]); return num(`한 변이 ${s} cm인 ${n}의 모든 변의 길이의 합은 몇 cm일까요?`, s * k, `변 ${k}개의 길이가 모두 같아요. ${s} × ${k}`); }
   ],
   5: [
     () => { const b = R(2, 6), c = R(2, 6), a = b * c + R(3, 20); return num(`${a} - ${b} × ${c} = □`, a - b * c, `곱셈을 먼저 계산해요. ${a} - ${b * c} = ${a - b * c}`); },
@@ -91,7 +118,14 @@ const MATH = {
     () => { const a = R(3, 12) * 2, b = R(4, 15); return num(`밑변 ${a} cm, 높이 ${b} cm인 삼각형의 넓이는 몇 cm²일까요?`, a * b / 2, `밑변 × 높이 ÷ 2 = ${a} × ${b} ÷ 2 = ${a * b / 2}`); },
     () => { const b = R(3, 7), d = R(3, 7), a = R(1, b - 1), c = R(1, d - 1); return mc(`{${a}/${b}} × {${c}/${d}} 의 값은?`, frac(a * c, b * d), [frac(a * c, b + d), frac(a * c + 1, b * d), frac(a * c + 2, b * d), frac(a * c + 3, b * d), frac(a * c + 4, b * d)], '분자는 분자끼리, 분모는 분모끼리 곱하고 약분해요.'); },
     () => { const a = R(12, 95), b = R(3, 9); return num(`${dec(a / 10)} × ${b} = □`, dec(a * b / 10), `${a} × ${b} = ${a * b}, 소수점을 맞추어 찍으면 ${dec(a * b / 10)}`); },
-    () => { const m = R(70, 90), d = R(1, 8), k = R(1, 6); return num(`세 과목의 점수가 ${m - d}점, ${m + d + k}점, ${m - k}점이에요. 평균은 몇 점일까요?`, m, `(${m - d} + ${m + d + k} + ${m - k}) ÷ 3 = ${3 * m} ÷ 3 = ${m}`); }
+    () => { const m = R(70, 90), d = R(1, 8), k = R(1, 6); return num(`세 과목의 점수가 ${m - d}점, ${m + d + k}점, ${m - k}점이에요. 평균은 몇 점일까요?`, m, `(${m - d} + ${m + d + k} + ${m - k}) ÷ 3 = ${3 * m} ÷ 3 = ${m}`); },
+    () => { const n = pick([6, 8, 10, 12, 15, 16, 18, 20, 24, 28, 30]), d = [...Array(n)].map((_, i) => i + 1).filter(i => n % i === 0); return num(`${n}의 약수는 모두 몇 개일까요?`, d.length, `${n}을(를) 나누어떨어지게 하는 수: ${d.join(', ')}`); },
+    () => { const a = R(5, 18), b = R(4, 15); return num(`밑변 ${a} cm, 높이 ${b} cm인 평행사변형의 넓이는 몇 cm²일까요?`, a * b, `밑변 × 높이 = ${a} × ${b}`); },
+    () => { const [q, a] = pick([['면', 6], ['모서리', 12], ['꼭짓점', 8]]); return num(`직육면체의 ${q}${josa(q, '은')} 모두 몇 개일까요?`, a, '직육면체는 면 6개, 모서리 12개, 꼭짓점 8개로 이루어져요.'); },
+    () => { const a = R(3, 20), n = R(3, 9); return num(`${a} 이상 ${a + n} 이하인 자연수는 모두 몇 개일까요?`, n + 1, `이상과 이하는 ${a}과(와) ${a + n}을(를) 모두 포함해요.`); },
+    () => { const a = R(2, 9); return num(`${a} m²는 몇 cm²일까요?`, a * 10000, '1 m² = 10000 cm²예요.'); },
+    () => { const [a, b] = pick([[1, 2], [3, 4], [1, 4], [2, 5], [3, 5], [4, 5], [7, 20], [9, 25]]); return num(`{${a}/${b}}을(를) 소수로 나타내면?`, dec(a / b), `분모를 100으로 만들어요. {${a * 100 / b}/100}`); },
+    () => { const a = R(3, 9), b = R(4, 12), h = R(2, 8) * 2; return num(`윗변 ${a} cm, 아랫변 ${b} cm, 높이 ${h} cm인 사다리꼴의 넓이는 몇 cm²일까요?`, (a + b) * h / 2, `(윗변 + 아랫변) × 높이 ÷ 2 = ${a + b} × ${h} ÷ 2`); }
   ],
   6: [
     () => { const b = R(3, 9), a = R(1, b - 1), c = R(2, 5); return mc(`{${a}/${b}} ÷ ${c} 의 값은?`, frac(a, b * c), [frac(a * c, b), frac(a + 1, b * c), frac(a + 2, b * c), frac(a + 3, b * c), frac(a + 4, b * c)], `÷ ${c}을(를) × {1/${c}}(으)로 바꾸어 계산해요.`); },
@@ -103,39 +137,80 @@ const MATH = {
     () => { const r = R(2, 10); return num(`반지름이 ${r} cm인 원의 넓이는 몇 cm²일까요?\n(원주율 3.14)`, dec(r * r * 3.14), `반지름 × 반지름 × 원주율 = ${r} × ${r} × 3.14 = ${dec(r * r * 3.14)}`); },
     () => { const r = R(3, 20); return num(`지름이 ${r} cm인 원의 둘레는 몇 cm일까요?\n(원주율 3.14)`, dec(r * 3.14), `원주 = 지름 × 원주율 = ${r} × 3.14 = ${dec(r * 3.14)}`); },
     () => { const a = R(3, 9), b = R(3, 9), c = R(3, 9); return num(`가로 ${a} cm, 세로 ${b} cm, 높이 ${c} cm인 직육면체의 부피는 몇 cm³일까요?`, a * b * c, `가로 × 세로 × 높이 = ${a * b * c}`); },
-    () => { const p = pick([10, 20, 30, 40]), n = R(2, 12) * 1000; return num(`${comma(n)}원짜리 물건을 ${p}% 할인하면 얼마일까요? (원)`, n * (100 - p) / 100, `할인 금액은 ${comma(n * p / 100)}원, 남은 금액은 ${comma(n * (100 - p) / 100)}원이에요.`); }
+    () => { const p = pick([10, 20, 30, 40]), n = R(2, 12) * 1000; return num(`${comma(n)}원짜리 물건을 ${p}% 할인하면 얼마일까요? (원)`, n * (100 - p) / 100, `할인 금액은 ${comma(n * p / 100)}원, 남은 금액은 ${comma(n * (100 - p) / 100)}원이에요.`); },
+    () => { const [a, b] = pick([[1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [7, 10], [9, 20], [11, 25], [1, 2]]); return num(`비율 {${a}/${b}}을(를) 백분율로 나타내면 몇 %일까요?`, a * 100 / b, '비율에 100을 곱해요.'); },
+    () => { const x = R(1, 5), y = x + R(1, 4), k = R(2, 9); return num(`구슬 ${(x + y) * k}개를 ${x} : ${y}로 나눌 때, 더 많은 쪽은 몇 개일까요?`, y * k, `전체를 ${x + y}묶음으로 나누면 한 묶음은 ${k}개예요.`); },
+    () => { const s = R(2, 12); return num(`한 모서리가 ${s} cm인 정육면체의 겉넓이는 몇 cm²일까요?`, s * s * 6, `한 면의 넓이 ${s} × ${s}에 6을 곱해요.`); },
+    () => { const n = R(3, 8), N = '삼사오육칠팔'[n - 3]; const [w, k, how] = pick([['꼭짓점', 2 * n, '밑면의 변의 수 × 2'], ['모서리', 3 * n, '밑면의 변의 수 × 3'], ['면', n + 2, '밑면의 변의 수 + 2']]); return num(`${N}각기둥의 ${w}${josa(w, '은')} 모두 몇 개일까요?`, k, how); },
+    () => { const n = R(3, 8), N = '삼사오육칠팔'[n - 3]; const [w, k, how] = pick([['꼭짓점', n + 1, '밑면의 변의 수 + 1'], ['모서리', 2 * n, '밑면의 변의 수 × 2']]); return num(`${N}각뿔의 ${w}${josa(w, '은')} 모두 몇 개일까요?`, k, how); },
+    () => { const [x, y] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [1, 3], [5, 7]]), k = R(2, 9); return mc(`${x * k} : ${y * k}를 가장 간단한 자연수의 비로 나타내면?`, `${x} : ${y}`, [`${y} : ${x}`, `${x} : ${y + 1}`, `${x + 1} : ${y + 2}`, `${x + 2} : ${y}`], `두 수를 최대공약수 ${k}(으)로 나누어요.`); },
+    () => { const v = R(4, 9) * 10, t = R(2, 6); return num(`한 시간에 ${v} km를 가는 자동차가 ${t}시간 동안 가는 거리는 몇 km일까요?`, v * t, `${v} × ${t}을(를) 계산해요.`); }
   ]
 };
 
-const words = g => WORDS[g].split(',').map(w => w.split('='));
+const words = g => (WORDS[g] + ',' + MORE_WORDS[g]).split(',').map(w => w.split('='));
+// 짝 문제 은행(terms.js)을 문제로 바꾸기. id에 '~'가 들어갑니다.
+function termQuestions(s, g) {
+  const out = []; let head;
+  const fill = (f, t, d) => f.replace(/\{t\}/g, t).replace(/\{d\}/g, d).replace(/'([^']+)'(은|는|이|가|와|라는)(?=[ ?])/g, (m, w, j) => `'${w}'${josa(w, j)}`);
+  for (const l of TERMS[s][g].trim().split('\n')) {
+    if (l[0] === '#') { head = l.slice(1).trim().split('|'); continue; }
+    if (l[0] === '!') {
+      const q = s === 'kor' ? '바르게 쓴 말은 어느 것일까요?' : '바른 행동은 어느 것일까요?';
+      for (const [a, b] of l.slice(1).trim().split(';').map(x => x.trim().split('/'))) out.push({ id: `${s}${g}~${a}`, s, t: 'mc', q, a, o: [a, b], e: `'${a}'${s === 'kor' ? '가 바른 말이에요.'.replace('가', josa(a, '가')) : josa(a, '가') + ' 안전하고 바른 행동이에요.'}` });
+      continue;
+    }
+    const P = l.split(';').map(x => x.split('=')), [A, B, E] = head;
+    // "점심을 먹는" → "점심을 먹는 곳", "… 땅을 뜻하는" → "… 땅" 처럼 보기를 자연스럽게
+    const m = A.match(/\{d\} (.+?)[은는]\?$/), last = m && (/^(글|문장|말하기)의 종류$/.test(m[1]) ? m[1].split('의')[0] : /^가족/.test(m[1]) ? '사람' : m[1].split(' ').pop());
+    const full = d => !last ? d : /[을를] 뜻하는$/.test(d) ? d.replace(/[을를] 뜻하는$/, '') : `${d} ${last}`;
+    for (const [t, d] of P) {
+      const e = E && !E.startsWith('{t}: ') && !E.startsWith('{t} 에') ? fill(E, t, d) : `${t}: ${full(d)}`, rest = () => shuffle(P.filter(p => p[0] !== t)).slice(0, 3);
+      out.push({ id: `${s}${g}~${t}>${A}`, s, t: 'mc', q: fill(A, t, d), a: t, o: [t, ...rest().map(p => p[0])], e });
+      if (B) out.push({ id: `${s}${g}~${t}<${B}`, s, t: 'mc', q: fill(B, t, d), a: full(d), o: [d, ...rest().map(p => p[1])].map(full), e });
+    }
+  }
+  return out;
+}
+// 받침에 맞는 조사 고르기
+function josa(w, j) {
+  const c = w.replace(/\([^)]*\)/g, '').replace(/[^가-힣]/g, '').slice(-1).charCodeAt(0), b = c ? (c - 44032) % 28 > 0 : false;
+  return { 은: b ? '은' : '는', 는: b ? '은' : '는', 를: b ? '을' : '를', 이: b ? '이' : '가', 가: b ? '이' : '가', 와: b ? '과' : '와', 라는: b ? '이라는' : '라는' }[j];
+}
+// '저녁'과 '저녁 식사', '큰'과 '키가 큰'처럼 헷갈리는 뜻은 한 문제에 같이 넣지 않는다
+const alike = (a, b) => a.includes(b) || b.includes(a) || a.slice(0, 2) === b.slice(0, 2);
 function bankQuestions(s, g) {
   if (s === 'eng') {
     const W = words(g);
     return [
-      ...W.map(([en, ko], i) => {
-        const other = shuffle(W.filter(w => w[0] !== en)).slice(0, 3);
-        return i % 2
-          ? { id: `eng${g}:${en}`, s, t: 'mc', q: `'${ko}'을(를) 뜻하는 영어 낱말은?`, a: en, o: [en, ...other.map(w => w[0])], e: `${en} = ${ko}` }
-          : { id: `eng${g}:${en}`, s, t: 'mc', q: `'${en}'의 뜻은 무엇일까요?`, a: ko, o: [ko, ...other.map(w => w[1])], e: `${en} = ${ko}`, en };
+      ...W.flatMap(([en, ko]) => {
+        const other = shuffle(W.filter(w => w[0] !== en && !alike(w[1], ko))).slice(0, 3);
+        return [{ id: `eng${g}>${en}`, s, t: 'mc', q: `'${ko}'의 뜻을 가진 영어 낱말은?`, a: en, o: [en, ...other.map(w => w[0])], e: `${en} = ${ko}` },
+        { id: `eng${g}<${en}`, s, t: 'mc', q: `'${en}'의 뜻은 무엇일까요?`, a: ko, o: [ko, ...other.map(w => w[1])], e: `${en} = ${ko}`, en }];
       }),
-      ...SENT[g].split('\n').map(l => {
+      ...(SENT[g] + '\n' + MORE_SENT[g]).split('\n').map(l => {
         const [en, ko] = l.split('|');
         return { id: `eng${g}:${en}`, s, t: 'ord', q: `낱말을 차례대로 눌러 문장을 만들어요.\n"${ko}"`, a: en, o: en.split(' '), e: en };
       })
     ];
   }
-  return BANK[s][g].trim().split('\n').map(l => {
+  return [...BANK[s][g].trim().split('\n').map(l => {
     const f = l.split('|'), id = `${s}${g}:${f[0]}`;
     return f.length === 3
       ? { id, s, t: 'ox', q: f[0], a: f[1], o: ['O', 'X'], e: f[2] }
       : { id, s, t: 'mc', q: f[0], a: f[1], o: f.slice(1, 5), e: f[5] };
-  });
+  }), ...termQuestions(s, g)];
 }
 
 // 과목에서 n문제 뽑기. 덜 본 문제가 먼저 나옵니다. seen = { 문제id: 본 횟수 }
 function draw(s, g, n, seen = {}) {
   if (s === 'math') return shuffle(MATH[g]).slice(0, n).map(f => { const q = f(); q.id = `math${g}:${q.q}${q.art ? JSON.stringify(q.art) : ''}`; return q; });
   return shuffle(bankQuestions(s, g)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, n);
+}
+// 몬스터 대결: 여러 과목을 골고루 섞은 9문제
+function bossSet(g, seen) {
+  const S = subjectsOf(g);
+  return shuffle(S.flatMap(s => draw(s, g, g < 3 ? 3 : 2, seen))).slice(0, 9);
 }
 function dailySet(g, seen) {
   const plan = g < 3 ? { kor: 3, math: 4, int: 3 } : { kor: 2, math: 3, soc: 2, sci: 2, eng: 1 };
@@ -144,7 +219,7 @@ function dailySet(g, seen) {
 
 // 구름 계단용 짧은 문제: { q, a, w }
 function quick(g) {
-  if (g > 2 && Math.random() < .35) { const [x, y] = shuffle(words(g)); return { q: x[0], a: x[1], w: y[1] }; }
+  if (g > 2 && Math.random() < .35) { const W = shuffle(words(g)), x = W[0], y = W.find(w => w !== x && !alike(w[1], x[1])); return { q: x[0], a: x[1], w: y[1] }; }
   const n = (q, a) => ({ q, a: String(a), w: String(pick(near(a, a > 40 ? pick([1, 10]) : 1))) });
   const a = R(2, 9), b = R(2, 9);
   if (g === 1) return Math.random() < .5 ? n(`${a} + ${b}`, a + b) : n(`${a + b} - ${a}`, b);
@@ -155,4 +230,4 @@ function quick(g) {
   const p = pick([10, 20, 50]); return n(`${a * 100}의 ${p}%`, a * p);
 }
 
-if (typeof module !== 'undefined') module.exports = { SUBJ, subjectsOf, MATH, bankQuestions, draw, dailySet, quick };
+if (typeof module !== 'undefined') module.exports = { SUBJ, subjectsOf, MATH, bankQuestions, draw, dailySet, bossSet, quick };
