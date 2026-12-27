@@ -52,6 +52,6 @@ function towerQ(g, floor, prev, seen) {
 }
 // 오늘의 미션 다섯 개: 알 깨기와 요일 던전은 늘 있고, 공부 두 개와 놀이 한 개를 고른다
 function pickMissions(g, wrongs, needs) {
-  const study = [...subjectsOf(g), 'solo', 'hard', ...(wrongs > 2 ? ['again'] : [])], fun = ['many', 'combo', 'up', 'boss', 'quest', 'tow'];
+  const study = [...subjectsOf(g), ...(g < 3 ? ['eng'] : []), 'solo', 'hard', ...(wrongs > 2 ? ['again'] : [])], fun = ['many', 'combo', 'up', 'boss', 'quest', 'tow'];
   return ['egg', 'dun', ...(needs ? ['study'] : []), ...shuffle(study).slice(0, needs ? 1 : 2), ...shuffle(fun).slice(0, 1)];
 }

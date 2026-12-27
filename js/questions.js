@@ -1,9 +1,6 @@
-// 문제를 만드는 곳. 수학은 규칙으로 매번 새로 만들고, 나머지는 data.js에서 꺼냅니다.
-// 문제 모양: { id, s: 과목, t: 'mc'|'ox'|'num'|'ord', q: 문제, a: 정답, o: 보기, e: 풀이, art?, en? }
-// 문제 글 속 {3/4} 는 화면에서 세로 분수로 보입니다.
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'), require('./terms.js'));
-if (typeof require !== 'undefined') Object.assign(globalThis, require('./terms2.js'));
-
+// 문제를 고르는 곳. 문제은행(js/bank)과 그림 문제(pics.js)에서 난이도에 맞게 꺼냅니다.
+// 문제 모양: { id, s: 과목, t: 'mc'|'ox'|'num'|'ord', q: 문제, a: 정답, o: 보기, e: 풀이, tp: 주제, art?, en? }
+// 문제 글 속 {3/4} 는 화면에서 세로 분수로 보입니다. MATH는 '끝없는 수학 연습'에서 쓰는 자동 생성기입니다.
 const SUBJ = { kor: '국어', math: '수학', int: '통합교과', soc: '사회', sci: '과학', eng: '영어' };
 const subjectsOf = g => g < 3 ? ['kor', 'math', 'int'] : ['kor', 'math', 'soc', 'sci', 'eng'];
 
@@ -149,35 +146,6 @@ const MATH = {
   ]
 };
 
-const words = g => (WORDS[g] + ',' + MORE_WORDS[g] + ',' + WORDS2[g]).split(',').map(w => w.split('='));
-// 짝 문제 은행(terms.js)을 문제로 바꾸기. id에 '~'가 들어갑니다.
-function termQuestions(s, g) {
-  const out = []; let head;
-  const fill = (f, t, d) => f.replace(/\{t\}/g, t).replace(/\{d\}/g, d).replace(/'([^']+)'(은|는|이|가|와|을|를|라는|라고)(?=[ ?])/g, (m, w, j) => `'${w}'${josa(w, j)}`);
-  for (const l of (TERMS[s][g].trim() + '\n' + TERMS2[s][g].trim()).split('\n')) {
-    if (l[0] === '#') { head = l.slice(1).trim().split('|'); continue; }
-    if (l[0] === '!') {
-      const q = s === 'kor' ? '바르게 쓴 말은 어느 것일까요?' : '바른 행동은 어느 것일까요?';
-      for (const [a, b] of l.slice(1).trim().split(';').map(x => x.trim().split('/'))) out.push({ tp: s === 'kor' ? '맞춤법' : '바른 행동', n: ['', s === 'kor' ? `'${b}'${josa(b, '은')} 틀리게 쓴 말이에요.` : '위험하거나 바르지 않은 행동이에요.'], id: `${s}${g}~${a}`, s, t: 'mc', q, a, o: [a, b], e: `'${a}'${s === 'kor' ? '가 바른 말이에요.'.replace('가', josa(a, '가')) : josa(a, '가') + ' 안전하고 바른 행동이에요.'}` });
-      continue;
-    }
-    const P = l.split(';').map(x => x.split('=')), [A, B, E, T, L] = head; // T=주제 이름, L=설명 뒤에 붙일 말('-'이면 안 붙임)
-    // "점심을 먹는" → "점심을 먹는 곳", "… 땅을 뜻하는" → "… 땅" 처럼 보기를 자연스럽게
-    const m = A.match(/\{d\} (.+?)[은는]\?$/), last = L ? L === '-' ? '' : L : m && (/^(글|문장|말하기)의 종류$/.test(m[1]) ? m[1].split('의')[0] : /^가족/.test(m[1]) ? '사람' : m[1].split(' ').pop());
-    const full = d => !last ? d : /[을를] 뜻하는$/.test(d) ? d.replace(/[을를] 뜻하는$/, '') : `${d} ${last}`;
-    // 주제 이름: 묻는 말에서 뽑는다
-    const kw = (A.match(/의 (반대말|비슷한말|높임말)은/) || A.match(/라는 뜻(?:을 가진|의) (.+?)[은는]\?/) || [])[1];
-    const tp = T || kw || (/흉내/.test(A) ? '흉내 내는 말' : /자음자/.test(A) ? '자음자 이름' : /셀 때/.test(A) ? '세는 말' : /더하는 말/.test(A) ? '낱말 앞에 붙는 말' : /수도/.test(A) ? '나라와 수도' : /지도에서/.test(A) ? '지도 읽기' : m ? m[1] === '말' ? s === 'soc' ? '사회 용어' : '과학 용어' : /^가족/.test(m[1]) ? '가족 부르는 말' : m[1].replace(/^우리나라 /, '') : '개념');
-    const noteT = ([t, d]) => `${t}: ${full(d)}`, noteD = ([t, d]) => `'${full(d)}'${josa(full(d), '은')} '${t}'에 대한 설명이에요.`;
-    const pair = L === '-' || /반대말|비슷한말|높임말|수도/.test(A);
-    for (const [t, d] of P) {
-      const e = E && !E.startsWith('{t}: ') && !E.startsWith('{t} 에') ? fill(E, t, d) : `${t}: ${full(d)}`, rest = () => shuffle(P.filter(p => p[0] !== t)).slice(0, 3), r1 = rest(), r2 = rest();
-      out.push({ tp, n: ['', ...r1.map(p => pair ? fill(E || '{t}은(는) {d}의 높임말이에요.', ...p) : noteT(p))], id: `${s}${g}~${t}>${A}`, s, t: 'mc', q: fill(A, t, d), a: t, o: [t, ...r1.map(p => p[0])], e });
-      if (B) out.push({ tp, n: ['', ...r2.map(p => pair ? fill(E || '{t}은(는) {d}의 높임말이에요.', ...p) : noteD(p))], id: `${s}${g}~${t}<${B}`, s, t: 'mc', q: fill(B, t, d), a: full(d), o: [d, ...r2.map(p => p[1])].map(full), e });
-    }
-  }
-  return out;
-}
 // 받침에 맞는 조사 고르기
 function josa(w, j) {
   const c = w.replace(/\([^)]*\)/g, '').replace(/[^가-힣]/g, '').slice(-1).charCodeAt(0), b = c ? (c - 44032) % 28 > 0 : false;
@@ -185,29 +153,26 @@ function josa(w, j) {
 }
 // '저녁'과 '저녁 식사', '큰'과 '키가 큰'처럼 헷갈리는 뜻은 한 문제에 같이 넣지 않는다
 const alike = (a, b) => a.includes(b) || b.includes(a) || a.slice(0, 2) === b.slice(0, 2);
-function bankQuestions(s, g) {
-  if (s === 'eng') {
-    const W = words(g);
-    return [
-      ...W.flatMap(([en, ko]) => {
-        const other = shuffle(W.filter(w => w[0] !== en && !alike(w[1], ko))).slice(0, 3);
-        const n = ['', ...other.map(w => `${w[0]} = ${w[1]}`)];
-        return [{ tp: '낱말 고르기', n, id: `eng${g}>${en}`, s, t: 'mc', q: `'${ko}'의 뜻을 가진 영어 낱말은?`, a: en, o: [en, ...other.map(w => w[0])], e: `${en} = ${ko}` },
-        { tp: '낱말 뜻', n, id: `eng${g}<${en}`, s, t: 'mc', q: `'${en}'의 뜻은 무엇일까요?`, a: ko, o: [ko, ...other.map(w => w[1])], e: `${en} = ${ko}`, en }];
-      }),
-      ...(SENT[g] + '\n' + MORE_SENT[g] + '\n' + SENT2[g]).split('\n').map(l => {
-        const [en, ko] = l.split('|');
-        return { tp: '문장 만들기', id: `eng${g}:${en}`, s, t: 'ord', q: `낱말을 차례대로 눌러 문장을 만들어요.\n"${ko}"`, a: en, o: en.split(' '), e: en };
-      })
-    ];
+// 문제은행 한 학년을 과목별로 정리해 둔다. 줄 모양은 tools/build-bank.js 참고
+const SHELF = {}, OLDKEY = {}; // OLDKEY[새 id] = 예전 문제의 기록 키
+function shelf(g) {
+  if (SHELF[g] || !globalThis.BANKS?.[g]) return SHELF[g] || {};
+  const out = SHELF[g] = {}, about = {}; // about: 틀린 보기가 무엇인지 알려 줄 때 쓸, 그 말이 정답인 문제의 풀이
+  for (const [id, s, tp, st, tr, t, q, a, o, e, en, k] of BANKS[g]) {
+    if (k) OLDKEY[id] = k;
+    (out[s] ||= []).push({ id, s, tp, st, tr, t, q, a, ...(t === 'num' ? {} : { o: o || a.split(' ') }), e, ...(en ? { en } : {}) });
+    if (s !== 'math' && t === 'mc' && !/^\d|개념|글자|자음$|모음|받침|순서|완성/.test(tp + a)) (about[s + tp] ||= {})[a] = e;
   }
-  return [...BANK[s][g].trim().split('\n').map(l => {
-    const f = l.split('|'), id = `${s}${g}:${f[0]}`;
-    return f.length === 3
-      ? { tp: '교과서 개념', id, s, t: 'ox', q: f[0], a: f[1], o: ['O', 'X'], e: f[2] }
-      : { tp: '교과서 개념', id, s, t: 'mc', q: f[0], a: f[1], o: f.slice(1, 5), e: f[5] };
-  }), ...termQuestions(s, g)];
+  for (const s in out) for (const q of out[s]) if (q.t === 'mc') {
+    const A = about[s + q.tp], two = q.o.length === 2;
+    if (two && q.tp === '맞춤법') q.n = q.o.map(x => x === q.a ? '' : `'${x}'${josa(x, '은')} 틀리게 쓴 말이에요.`);
+    else if (two && q.tp === '바른 행동') q.n = q.o.map(x => x === q.a ? '' : '위험하거나 바르지 않은 행동이에요.');
+    else if (A && q.o.some(x => x !== q.a && A[x])) q.n = q.o.map(x => x === q.a ? '' : A[x] || '');
+  }
+  return out;
 }
+const bankQuestions = (s, g) => shelf(g)[s] || [];
+const words = g => bankQuestions('eng', g).filter(q => q.tp === '낱말 뜻').map(q => [q.en, q.a]);
 
 /* ───── 난이도: 1~18단계. 한 학년이 세 단계(기본, 응용, 심화)이고, 과목마다 따로 오른다 ───── */
 const TIER = { // 수학 유형(MATH 순서)마다 1 기본, 2 응용, 3 심화
@@ -231,18 +196,30 @@ const LOW = { soc: 7, sci: 7, eng: 7 }, HIGH = { int: 6 };
 const clampLv = (s, l) => Math.min(HIGH[s] || 18, Math.max(LOW[s] || 1, l));
 const baseLv = (s, g) => clampLv(s, g * 3 - 2);
 const lvName = l => `${Math.ceil(l / 3)}학년 ${['기본', '응용', '심화'][(l - 1) % 3]}`;
-// 저장된 문제의 단계: 낱말 고르기 → 일반 문제 → 뜻 고르기와 맞춤법 (영어: 뜻 → 낱말 → 문장)
-const tierOf = q => q.s === 'eng' ? q.t === 'ord' ? 3 : q.id.includes('<') ? 1 : 2 : q.id.includes('>') ? 1 : q.id.includes('~') ? 3 : 2;
-
 const mathQ = (g, i) => { const q = MATH[g][i](); q.id = `math${g}:${q.q}${q.art ? JSON.stringify(q.art) : ''}${q.t === 'mc' && !/\d/.test(q.q) ? [...q.o].sort() : ''}`; /* '가장 큰 수는?'은 보기까지 같아야 같은 문제 */ q.tp = topicsOf(g)[i]; return q; };
-function atLevel(s, l, n, seen, used) {
-  const g = Math.ceil(l / 3), t = (l - 1) % 3 + 1, out = [];
-  if (s === 'math') {
-    const fs = shuffle(MATH[g].map((_, i) => i).filter(i => TIER[g][i] === t));
-    for (let i = 0; out.length < n && i < 200; i++) { const q = mathQ(g, fs[i % fs.length]); if (!used.has(q.id)) { used.add(q.id); out.push(q); } }
-  } else for (const q of shuffle(bankQuestions(s, g).filter(q => tierOf(q) === t)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0))) if (out.length < n && !used.has(q.id)) { used.add(q.id); out.push(q); }
-  return out.map(q => ({ ...q, lv: l }));
+const PICRATE = .3; // 그림 문제가 있는 단계에서 그림 문제가 나올 비율
+function picQ(s, g, t, tp) { // 과목·학년·단계(또는 주제)에 맞는 그림 문제 하나
+  const L = (PICS[s]?.[g] || []).filter(x => tp ? x[0] === tp : x[1] === t); if (!L.length) return null;
+  const [name, tr, make] = pick(L), q = make(); return { ...q, s, tp: name, tr, id: `pic-${g}-${s}:${q.q}${JSON.stringify(q.art)}` };
 }
+function atLevel(s, l, n, seen, used) {
+  const g = Math.ceil(l / 3), t = (l - 1) % 3 + 1, out = [], add = q => { if (!q || used.has(q.id) || !q.art && used.has(q.q)) return; used.add(q.id); if (!q.art) used.add(q.q); out.push(q); };
+  const pics = [...Array(n)].filter(() => Math.random() < PICRATE).length; for (let i = 0; i < 30 && out.length < pics; i++) add(picQ(s, g, t));
+  for (const q of shuffle(bankQuestions(s, g).filter(q => q.tr === t)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0))) if (out.length < n) add(q);
+  return shuffle(out).map(q => ({ ...q, lv: l }));
+}
+// 끝없는 수학 연습: 자동 생성기로 만든 n문제
+function endless(l, n) {
+  const out = [], used = new Set(), at = k => { const l2 = clampLv('math', k), g = Math.ceil(l2 / 3), fs = MATH[g].map((_, i) => i).filter(i => TIER[g][i] === (l2 - 1) % 3 + 1); let q; do q = mathQ(g, pick(fs)); while (used.has(q.id)); used.add(q.id); out.push({ ...q, lv: l2 }); };
+  for (let i = 0; i < n; i++) at(l + (i < 3 ? -1 : i < n - 2 ? 0 : 1)); return out;
+}
+// 그림 문제만 n문제: 우리 학년의 모든 과목에서
+function picSet(g, n) {
+  const all = Object.keys(PICS).flatMap(s => (PICS[s][g] || []).map(x => [s, x])), out = [], used = new Set();
+  for (let i = 0, L = []; out.length < n && i < 200; i++) { if (!L.length) L = shuffle(all); const [s, x] = L.pop(), q = picQ(s, g, 0, x[0]); if (!used.has(q.id)) { used.add(q.id); out.push({ ...q, lv: g * 3 - 3 + q.tr }); } }
+  return out.sort((a, b) => a.lv - b.lv);
+}
+
 // l단계에서 n문제: 복습(한 단계 아래) → 지금 단계 → 도전 문제(한 단계 위) 순서로 점점 어려워진다
 function draw(s, l, n, seen = {}) {
   l = clampLv(s, l);
@@ -252,8 +229,9 @@ function draw(s, l, n, seen = {}) {
 // 한 주제에서 n문제 (더 공부할 것)
 function topicSet(s, g, tp, n, seen = {}) {
   const out = [], used = new Set();
-  if (s === 'math') { const i = topicsOf(g).indexOf(tp); for (let k = 0; i >= 0 && out.length < n && k < 100; k++) { const q = mathQ(g, i); if (!used.has(q.id)) { used.add(q.id); out.push({ ...q, lv: g * 3 - 3 + TIER[g][i] }); } } return out; }
-  return shuffle(bankQuestions(s, g).filter(q => q.tp === tp)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, n).map(q => ({ ...q, lv: g * 3 - 3 + tierOf(q) }));
+  const i = s === 'math' ? topicsOf(g).indexOf(tp) : -1, pic = PICS[s]?.[g]?.some(x => x[0] === tp);
+  if (i >= 0 || pic) { for (let k = 0; out.length < n && k < 100; k++) { const q = pic ? picQ(s, g, 0, tp) : mathQ(g, i); if (!used.has(q.id)) { used.add(q.id); out.push({ ...q, lv: g * 3 - 3 + (q.tr || TIER[g][i]) }); } } return out; }
+  return shuffle(bankQuestions(s, g).filter(q => q.tp === tp)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, n).map(q => ({ ...q, lv: g * 3 - 3 + q.tr }));
 }
 const ramp = qs => qs.map((q, i) => [q.up ? 1 : 0, i, q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); // 도전 문제를 뒤로
 // 몬스터 대결: 여러 과목을 골고루 섞은 n문제. plus만큼 더 어렵다
@@ -263,6 +241,20 @@ function mixSet(g, n, seen, lvOf = s => baseLv(s, g), plus = 0, subs = subjectsO
 function dailySet(g, seen, lvOf = s => baseLv(s, g)) {
   const plan = g < 3 ? { kor: 3, math: 4, int: 3 } : { kor: 2, math: 3, soc: 2, sci: 2, eng: 1 };
   return ramp(shuffle(Object.entries(plan).flatMap(([s, n]) => draw(s, lvOf(s), n, seen))));
+}
+
+// 1·2학년 영어 첫걸음: 차례대로 배우는 단계
+const ABC = { 1: ['대문자와 소문자', '알파벳 순서', '영어 낱말 읽기', '뜻에서 영어 찾기', '첫 글자', '생활 표현'], 2: ['낱말 읽기', '영어 찾기', '빠진 글자 채우기', '짧은 생활 문장'] };
+// 다섯 문제: 지난번에 틀린 문제(두 개까지) 먼저, 그다음 덜 푼 문제
+function abcSet(g, st, wrongs, seen) {
+  const all = bankQuestions('eng', g).filter(q => q.st === st), ids = new Set(wrongs.map(w => w.id)), old = all.filter(q => ids.has(q.id)).slice(0, 2), out = [...old], asked = new Set(old.map(q => q.q));
+  for (const q of shuffle(all).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0))) if (out.length < 5 && !asked.has(q.q)) { asked.add(q.q); out.push(q); }
+  return out.map(q => ({ ...q, lv: g * 3 - 2 }));
+}
+// 배우는 카드: [크게 보일 글자, 뜻, 읽을 말]
+function abcCards(g, st) {
+  const m = new Map(); for (const q of bankQuestions('eng', g).filter(q => q.st === st)) { const [a, b] = q.e.includes(' → ') ? q.e.split(' → ') : [q.en, q.e.replace(q.en, '').trim()], up = q.e.includes('↔') || /^[A-Z] → [A-Z]$/.test(q.e); m.set(q.en.toLowerCase(), up ? [q.e, '', q.en] : [a, b, q.en]); }
+  return [...m.values()];
 }
 
 // 구름 계단용 짧은 문제: { q, a, w }
@@ -278,4 +270,5 @@ function quick(g) {
   const p = pick([10, 20, 50]); return n(`${a * 100}의 ${p}%`, a * p);
 }
 
-if (typeof module !== 'undefined') module.exports = { SUBJ, topicsOf, topicSet, subjectsOf, MATH, bankQuestions, TIER, baseLv, clampLv, draw, dailySet, mixSet, quick };
+if (typeof module !== 'undefined') { Object.assign(globalThis, { R, pick, shuffle, num, mc, near, dec, josa }); Object.assign(globalThis, require('./pics.js')); for (let g = 1; g <= 6; g++) require(`./bank/g${g}.js`); }
+if (typeof module !== 'undefined') module.exports = { picSet, picQ, endless, abcSet, abcCards, ABC, words, OLDKEY, PICS, SUBJ, topicsOf, topicSet, subjectsOf, MATH, bankQuestions, TIER, baseLv, clampLv, draw, dailySet, mixSet, quick };

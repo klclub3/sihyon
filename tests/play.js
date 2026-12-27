@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     else await p.evaluate(({ a, right, h }) => { const o = [...document.querySelectorAll('.opt')]; const d = document.createElement('div'); (right ? o.find(x => x.innerHTML === h) : o.find(x => x.innerHTML !== h)).click(); }, { right, h: await p.evaluate(a => { const d = document.createElement('div'); d.innerHTML = a.replace(/&/g, '&amp;').replace(/\{(\d+)\/(\d+)\}/g, '<span class="fr"><i>$1</i><i>$2</i></span>'); return d.innerHTML; }, q.a) });
     await p.click('[data-act=check]');
   };
-  const put = async (p, o) => { await p.evaluate(o => { localStorage['todayegg:v1'] = JSON.stringify({ ...JSON.parse(localStorage['todayegg:v1']), ...o }); }, o); await p.reload(); await p.waitForSelector('.tabs'); };
+  const put = async (p, o) => { await p.evaluate(o => { localStorage['todayegg:v1'] = JSON.stringify({ ...JSON.parse(localStorage['todayegg:v1']), ...o }); }, o); await p.reload(); await p.waitForSelector('.tabs'); await p.waitForFunction(() => [1, 2, 3, 4, 5, 6].every(g => globalThis.BANKS?.[g])); };
   const any = async p => { if (await p.locator('.keys').count()) await p.click('[data-k="7"]'); else if (await p.locator('.words').count()) while (await p.locator('.words .word:not([disabled])').count()) await p.locator('.words .word:not([disabled])').first().click(); else await p.locator('.opt:not([disabled])').first().click(); };
   await p.goto(url); await p.click('[data-g="4"]'); assert(await p.isDisabled('[data-act=begin]')); await p.fill('#name', '<b>하늘'); await p.click('.starters button:nth-child(2)'); await shot('1-hello'); await wide('hello'); await p.click('[data-act=begin]');
   await shot('2-home'); await wide('home');

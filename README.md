@@ -16,11 +16,12 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `js/data.js` | 문제 은행. 한 줄에 한 문제라 쉽게 추가할 수 있습니다 |
-| `js/terms.js` | 짝 문제 은행 (낱말=설명 한 쌍으로 문제 두 개를 만듭니다), 영어 낱말과 문장 |
-| `js/terms2.js` | 짝 문제 은행 2 |
+| `bank/` | 문제은행 원본(v2, 7,728문제)과 안내, 검증 도구 |
+| `js/bank/` | 앱이 읽는 문제은행. `node tools/build-bank.js`로 원본에서 다시 만듭니다 |
+| `js/pics.js` | 그림 문제를 만들고 그리는 규칙 |
+| `backup/v1/` | 예전 문제 원본 (앱에서는 쓰지 않음) |
 | `js/quest.js` | 모험 이야기와 매일 미션 |
-| `js/questions.js` | 수학 문제를 만드는 규칙, 하루 문제 뽑기 |
+| `js/questions.js` | 난이도에 맞는 문제 고르기, 영어 첫걸음, 끝없는 수학 연습 |
 | `js/art.js` | 캐릭터와 그림 |
 | `js/app.js` | 화면, 저장, 게임 |
 | `js/sound.js` | 배경음악 네 곡과 효과음 (파일 없이 악보로 연주) |
@@ -46,6 +47,7 @@ npm install
 npm run check               # 문제 형식과 수학 정답
 npm run test:api            # 가족 코드 서버
 npm run test:family         # 휴대폰 두 대로 가족 코드 써 보기 (playwright 필요)
+node tests/learn.js   # 영어 첫걸음, 그림 문제, 문제은행 받기
 node tests/arena.js   # 한 달 출석, 요일 던전, 도전탑
 node tests/export.js 폴더   # 문제 전체를 학년별 글 파일로 (검토용)
 node tests/sound.js         # 음악과 효과음을 소리로 만들어 크기 확인, 화면마다 곡이 바뀌는지 (playwright 필요)
