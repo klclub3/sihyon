@@ -53,3 +53,8 @@ node tests/export.js 폴더   # 문제 전체를 학년별 글 파일로 (검토
 node tests/sound.js         # 음악과 효과음을 소리로 만들어 크기 확인, 화면마다 곡이 바뀌는지 (playwright 필요)
 node tests/play.js          # 앱을 처음부터 끝까지 눌러 보기 (playwright 필요)
 ```
+
+## 안드로이드 앱 (APK)
+`android/` 는 sihyon.vercel.app 을 전체 화면으로 여는 앱입니다. 문제나 화면을 고쳐도 APK를 다시 만들 필요가 없습니다.
+주소창을 없애려면 사이트에 `.well-known/assetlinks.json` 이 올라가 있어야 합니다. 서명 열쇠는 저장소에 넣지 않습니다.
+만들기: `cd android && TODAYEGG_KEYSTORE=열쇠파일 TODAYEGG_PASS=비밀번호 gradle assembleRelease`

@@ -1,0 +1,11 @@
+// 오늘의 알 안드로이드 앱: https://sihyon.vercel.app 을 주소창 없이 전체 화면으로 엽니다.
+plugins { id 'com.android.application' version '8.7.3' }
+def key = System.getenv('TODAYEGG_KEYSTORE') // 서명 열쇠는 저장소에 넣지 않습니다
+android {
+    namespace 'app.vercel.sihyon.twa'
+    compileSdk 35
+    defaultConfig { applicationId 'app.vercel.sihyon.twa'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs { release { if (key) { storeFile file(key); storePassword System.getenv('TODAYEGG_PASS'); keyAlias 'todayegg'; keyPassword System.getenv('TODAYEGG_PASS') } } }
+    buildTypes { release { minifyEnabled false; if (key) signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
