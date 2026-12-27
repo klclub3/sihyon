@@ -4,17 +4,51 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const rich = s => esc(s).replace(/\{(\d+)\/(\d+)\}/g, '<span class="fr"><i>$1</i><i>$2</i></span>');
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ───────── 저장: 이 기기(localStorage) + claude.ai에서 열면 계정 저장소에도 ───────── */
+/* ───────── 저장: 이 기기(localStorage)가 먼저, 가족 코드가 있으면 서버(Neon)에도 ───────── */
 const KEY = 'todayegg:v1';
 const fresh = () => ({ v: 1, at: 0, name: '', grade: 0, sound: true, hatched: 0, buddy: -1, right: 0, seen: {}, stat: {}, log: {}, wrong: [], best: 0, daily: null });
 let S = fresh();
-try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
+try { const j = localStorage.getItem(KEY); if (j) S = cleanSave(JSON.parse(j)); } catch { }
 let cloud = null, busy = false, dirty = false;
 function save() {
   S.at = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { }
-  push();
+  push(); later();
 }
+
+// 가족 코드 연결: { code, kid }. 기록과 따로 이 기기에만 둡니다.
+const FKEY = 'todayegg:family', online = !window.claude?.use;
+let fam = null, state = 'wait', timer = 0, sending = false;
+try { fam = JSON.parse(localStorage.getItem(FKEY)); } catch { }
+const setFam = f => { fam = f; try { f ? localStorage.setItem(FKEY, JSON.stringify(f)) : localStorage.removeItem(FKEY); } catch { } };
+const newKid = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+const playing = () => ses && !ses.over || !!game;
+async function api(op, data) {
+  let r;
+  try { r = await fetch('api/family', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, ...data }), signal: AbortSignal.timeout(15000) }); } catch { throw Error('offline'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw Error(j.error || 'server');
+  return j;
+}
+const WHY = { offline: '인터넷 연결을 확인해 주세요.', 'no-family': '맞는 가족 코드를 찾지 못했어요. 글자를 다시 확인해 주세요.', busy: '너무 여러 번 시도했어요. 한 시간 뒤에 다시 해 주세요.', 'too-many-kids': '한 가족 코드에는 10명까지 넣을 수 있어요.', 'no-database': '아직 저장 서버가 연결되지 않았어요.' };
+const why = e => WHY[e.message] || '저장 서버에 문제가 있어요. 잠시 뒤에 다시 해 주세요.';
+const later = (ms = 1500) => { if (fam && online) { state = state === 'ok' ? 'wait' : state; clearTimeout(timer); timer = setTimeout(sync, ms); } };
+async function sync() {
+  if (!fam || !online || !S.grade) return;
+  if (sending) return later();
+  sending = true; const at = S.at, f = fam;
+  try {
+    const { newer } = await api('save', { code: f.code, kid: f.kid, save: S });
+    if (fam !== f) return;
+    // 다른 휴대폰에서 더 많이 했으면 그 기록을 가져옵니다. 문제를 푸는 중이면 다음번에.
+    if (newer && !playing() && !setup && S.at === at) { adopt(newer); show(); }
+    state = S.at === at ? 'ok' : 'wait'; if (state === 'wait') later();
+  } catch (e) { state = e.message; }
+  finally { sending = false; const el = $('#sync'); if (el) el.textContent = syncText(); }
+}
+const adopt = save => { S = cleanSave(save); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+const syncText = () => state === 'ok' ? '모두 저장했어요.' : state === 'wait' ? '저장하고 있어요…' : why(Error(state)) + ' 기록은 이 휴대폰에 안전하게 있어요.';
+const dash = c => c.slice(0, 4) + '-' + c.slice(4);
 async function push() {
   dirty = true;
   if (!cloud || busy) return;
@@ -35,7 +69,7 @@ async function connect() {
       const far = JSON.parse(snap.data().json);
       // 다른 기기의 기록이 더 많거나 더 최근이면 그것을 씁니다.
       if (far.hatched > S.hatched || far.hatched === S.hatched && (far.right > S.right || far.right === S.right && far.at > S.at)) {
-        S = { ...fresh(), ...far };
+        S = cleanSave(far);
         try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { }
         if (!ses && !game) show();
       }
@@ -95,7 +129,7 @@ function hello() {
   app.innerHTML = `<main class="hello"><header><div class="wrap">${guide()}<div><h1>오늘의 알</h1><p><b>매일 10문제,<br>알에서 새 친구가 태어나요!</b></p></div></div></header>
   <section class="wrap stack"><h2>몇 학년인가요?</h2><div class="grades">${[1, 2, 3, 4, 5, 6].map(n => btn('grade', n + '학년', 'line', `data-g="${n}" aria-pressed="${n === g}"`)).join('')}</div>
   <div><label for="name">별명 (안 써도 돼요)</label><input type="text" id="name" maxlength="10" autocomplete="off" value="${esc(S.name)}"></div>
-  ${btn('begin', g && setup ? '저장하기' : '시작하기', '', g ? '' : 'disabled')}</section></main>`;
+  ${online && !g ? btn('code', '가족 코드가 있어요', 'line') : ''}${btn('begin', g && setup ? '저장하기' : '시작하기', '', g ? '' : 'disabled')}</section></main>`;
 }
 
 /* ───────── 학습 길 ───────── */
@@ -145,8 +179,9 @@ function log() {
   <div class="box big"><div><b>${streak()}일</b><span>연속으로 했어요</span></div><div><b>${days}일</b><span>알을 깼어요</span></div><div><b>${S.right}개</b><span>한 번에 맞혔어요</span></div></div>
   <div class="box"><h3>${m + 1}월</h3><div class="cal">${[...'일월화수목금토'].map(d => `<i>${d}</i>`).join('')}${cells}</div></div>
   <div class="box"><h3>과목별 정답률</h3>${st.length ? st.map(s => { const [r, t] = S.stat[s], p = Math.round(r / t * 100); return `<div class="bar"><span>${SUBJ[s]}</span><div><i style="width:${p}%;background:var(--${s})"></i></div><span>${p}% (${t}문제)</span></div>`; }).join('') + (weak ? `<p style="margin-top:14px"><b>${SUBJ[weak]}</b> 연습을 조금 더 하면 좋아요.</p>` : '') : '<p class="small" style="margin-top:8px">문제를 풀면 여기에 나타나요.</p>'}</div>
+  ${online ? `<div class="box stack"><h3>가족 코드</h3>${fam ? `<div class="code">${dash(fam.code)}</div><p class="small" id="sync" role="status">${syncText()}</p><p>새 휴대폰에서 이 코드를 넣으면 기록이 이어져요. 사진을 찍거나 적어 두고, 가족에게만 알려 주세요.</p>${btn('copy', '코드 복사하기', 'line')}` : `<p>코드를 만들면 휴대폰을 바꾸거나 잃어버려도 기록을 되찾을 수 있어요. 별명과 학습 기록만 저장해요.</p>${btn('makecode', '가족 코드 만들기')}`}${btn('code', fam ? '다른 아이로 바꾸기' : '가족 코드 넣기', 'line')}</div>` : ''}
   <div class="box stack"><h3>설정</h3>${btn('sound', S.sound ? '소리 끄기' : '소리 켜기', 'line')}${btn('setup', '학년·별명 바꾸기', 'line')}<button class="link" data-act="reset">기록 모두 지우기</button>
-  <p class="small">기록은 이 휴대폰에 자동으로 저장돼요. 브라우저의 방문 기록과 사이트 데이터를 지우면 함께 지워질 수 있어요.</p><claude-share></claude-share></div></div>`;
+  <p class="small">기록은 이 휴대폰에 자동으로 저장돼요. ${online && !fam ? '브라우저의 사이트 데이터를 지우면 함께 지워지니 가족 코드를 만들어 두세요.' : ''}</p><claude-share></claude-share></div></div>`;
 }
 
 /* ───────── 문제 풀기 ───────── */
@@ -285,9 +320,45 @@ const ACT = {
   pal2(b) { $('dialog').close(); S.buddy = +b.dataset.i; save(); show(); },
   game: startGame, hop(b) { hop(+b.dataset.i); },
   sound() { S.sound = !S.sound; save(); const v = $('.view').scrollTop; show(); $('.view').scrollTop = v; },
-  reset() { modal(`<h2>기록을 모두 지울까요?</h2><p>친구들과 학습 기록이 사라지고 되돌릴 수 없어요. 어른과 함께 정해 주세요.</p>${btn('stay', '지우지 않기')}${btn('wipe', '모두 지우기', 'line')}`); },
-  wipe() { $('dialog').close(); S = fresh(); save(); go('home'); }
+  reset() { modal(`<h2>기록을 모두 지울까요?</h2><p>${fam ? '이 휴대폰과 가족 코드에 저장된 ' + (S.name ? esc(S.name) + '의 ' : '이 아이의 ') : '친구들과 학습 '}기록이 사라지고 되돌릴 수 없어요. 어른과 함께 정해 주세요.</p><p id="err" role="alert"></p>${btn('stay', '지우지 않기')}${btn('wipe', '모두 지우기', 'line')}`); },
+  async wipe(b) {
+    if (fam && online) { b.disabled = true; try { await api('remove', fam); } catch (e) { if (e.message !== 'no-family') { b.disabled = false; $('#err').textContent = why(e); return; } } setFam(null); }
+    $('dialog')?.close(); S = fresh(); save(); go('home');
+  },
+  async makecode(b) {
+    b.disabled = true; b.textContent = '만드는 중…';
+    try { const kid = newKid(), { code } = await api('create', { kid, save: S }); setFam({ code, kid }); state = 'ok'; if (!playing()) show(); modal(`<h2>가족 코드를 만들었어요</h2><div class="code">${dash(code)}</div><p>휴대폰을 바꿀 때 꼭 필요해요. 지금 화면을 찍어 두거나 적어 두세요.</p>${btn('stay', '적어 두었어요')}`); }
+    catch (e) { if (b.isConnected) { b.disabled = false; b.textContent = '가족 코드 만들기'; } modal(`<h2>만들지 못했어요</h2><p>${why(e)}</p>${btn('stay', '닫기')}`); }
+  },
+  async copy(b) { try { await navigator.clipboard.writeText(dash(fam.code)); b.textContent = '복사했어요'; } catch { b.textContent = '위의 코드를 직접 적어 주세요'; } },
+  code() { modal(`<h2>가족 코드 넣기</h2><p>8글자 코드를 넣어 주세요.</p><label for="code" hidden>가족 코드</label><input type="text" id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" value="${fam ? dash(fam.code) : ''}"><p id="err" role="alert"></p>${btn('opencode', '찾기')}${btn('stay', '닫기', 'line')}`); },
+  async opencode(b) {
+    b.disabled = true; $('#err').textContent = '';
+    try {
+      const { code, kids } = await api('open', { code: $('#code').value });
+      if (!$('#code')) return; // 기다리는 동안 창을 닫았다
+      found = { code, kids };
+      const others = kids.filter(k => k.kid !== fam?.kid), lose = S.hatched + S.right > 0 && !fam;
+      modal(`<h2>누구인가요?</h2><p>${lose ? '저장된 아이를 고르면 이 휴대폰에 있던 기록은 그 아이의 기록으로 바뀌어요.' : '이 휴대폰에서 이어서 할 아이를 골라 주세요.'}</p>${others.map(k => btn('kid', `${k.save.name ? esc(k.save.name) : '이름 없음'} · ${k.save.grade}학년 · 친구 ${Math.min(30, k.save.hatched)}명`, 'line', `data-i="${kids.indexOf(k)}"`)).join('')}${btn('newkid', lose ? '이 휴대폰 기록을 새로 추가' : '새 아이로 시작')}${btn('stay', '닫기', 'line')}`);
+    } catch (e) { if ($('#err')) { $('#err').textContent = why(e); b.disabled = false; } }
+  },
+  async kid(b) {
+    const k = found.kids[+b.dataset.i]; if (!await flush()) return;
+    $('dialog')?.close(); setFam({ code: found.code, kid: k.kid }); adopt(k.save); state = 'ok'; setup = false; go('home');
+  },
+  async newkid() {
+    if (!await flush()) return;
+    const had = fam; $('dialog')?.close(); setFam({ code: found.code, kid: newKid() }); state = 'wait';
+    if (had) { S = fresh(); try { localStorage.removeItem(KEY); } catch { } }
+    if (S.grade) { save(); show(); } else go('home');
+  }
 };
+let found = null;
+// 아이를 바꾸기 전에 지금 아이의 기록을 먼저 서버에 올립니다
+async function flush() {
+  if (!fam || !S.grade) return true;
+  try { await api('save', { ...fam, save: S }); return true; } catch (e) { modal(`<h2>아직 바꿀 수 없어요</h2><p>지금 아이의 기록을 먼저 저장해야 해요. ${why(e)}</p>${btn('stay', '닫기')}`); return false; }
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act],[data-tab]'); if (!b || b.disabled) return;
   if (b.dataset.tab) return go(b.dataset.tab);
@@ -304,7 +375,8 @@ addEventListener('hashchange', () => {
   show();
 });
 let opened = day();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && opened !== day()) { opened = day(); if (!ses && !game && !setup) show(); } });
+addEventListener('online', () => later(0));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) later(0); if (!document.hidden && opened !== day()) { opened = day(); if (!ses && !game && !setup) show(); } });
 
 const boot = d => {
   if (d?.ses && !d.ses.over && S.grade) { ses = d.ses; if (ses.kind === 'daily') { if (S.daily?.date !== day()) { ses = null; return show(); } ses = S.daily; } next(); }
@@ -312,6 +384,6 @@ const boot = d => {
 };
 window.claude?.hot?.snapshot?.(() => ({ ses }));
 if (window.claude?.hot?.ready) claude.hot.ready(boot); else boot(window.claude?.hot?.data);
-connect();
+connect(); later(0);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => { });
 }

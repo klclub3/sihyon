@@ -16,15 +16,27 @@
 | `js/questions.js` | 수학 문제를 만드는 규칙, 하루 문제 뽑기 |
 | `js/art.js` | 캐릭터와 그림 |
 | `js/app.js` | 화면, 저장, 게임 |
+| `js/clean.js` | 저장 기록 검사 (앱과 서버가 함께 사용) |
+| `api/family.js`, `lib/family.js` | 가족 코드 서버 (Vercel + Neon) |
+
+## Vercel + Neon에 올리기
+
+1. [vercel.com](https://vercel.com)에 GitHub 계정으로 가입하고 **Add New → Project**에서 `sihyon`을 가져와 **Deploy**를 누릅니다. 설정은 바꾸지 않습니다.
+2. 프로젝트의 **Storage** 탭에서 **Neon**을 만들어 연결합니다. 지역은 **Singapore**를 고릅니다. 연결하면 `DATABASE_URL`이 자동으로 들어갑니다.
+3. **Deployments**에서 맨 위 배포의 메뉴를 열고 **Redeploy**를 누릅니다. 표는 처음 쓸 때 서버가 알아서 만듭니다.
+
+Neon을 따로 만들었다면 접속 주소를 프로젝트의 **Settings → Environment Variables**에 `DATABASE_URL`이라는 이름으로 넣습니다. 이 주소에는 비밀번호가 있으니 코드나 채팅에 넣지 마세요.
+
+## 기록 저장
+
+기록은 먼저 휴대폰(localStorage)에 저장되고, 가족 코드를 만들면 Neon에도 저장됩니다. 코드 하나에 아이를 10명까지 담습니다. 서버에는 별명과 학습 기록만 두고, 코드는 알아볼 수 없게 바꿔서(SHA-256) 저장합니다. 그래서 잃어버린 코드는 찾아 줄 수 없습니다. 같은 아이를 두 기기에서 따로 했다면 더 많이 한 쪽의 기록이 남습니다.
 
 ## 실행과 검사
 
-설치나 빌드 과정이 없습니다. 폴더를 그대로 웹 서버(예: GitHub Pages)에 올리면 되고, 휴대폰 브라우저에서 '홈 화면에 추가'를 하면 앱처럼 열립니다.
-
 ```
-python3 -m http.server      # 내 컴퓨터에서 열어 보기
-node tests/check.js         # 문제 형식과 수학 정답 검사
-node tests/play.js          # 처음부터 끝까지 눌러 보기 (playwright 필요)
+npm install
+npm run check               # 문제 형식과 수학 정답
+npm run test:api            # 가족 코드 서버
+npm run test:family         # 휴대폰 두 대로 가족 코드 써 보기 (playwright 필요)
+node tests/play.js          # 앱을 처음부터 끝까지 눌러 보기 (playwright 필요)
 ```
-
-기록은 휴대폰 브라우저의 localStorage에 저장됩니다.
