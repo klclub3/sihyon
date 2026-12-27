@@ -22,6 +22,7 @@
 | `js/questions.js` | 수학 문제를 만드는 규칙, 하루 문제 뽑기 |
 | `js/art.js` | 캐릭터와 그림 |
 | `js/app.js` | 화면, 저장, 게임 |
+| `js/sound.js` | 배경음악 네 곡과 효과음 (파일 없이 악보로 연주) |
 | `js/clean.js` | 저장 기록 검사 (앱과 서버가 함께 사용) |
 | `api/family.js`, `lib/family.js` | 가족 코드 서버 (Vercel + Neon) |
 
@@ -44,5 +45,6 @@ npm install
 npm run check               # 문제 형식과 수학 정답
 npm run test:api            # 가족 코드 서버
 npm run test:family         # 휴대폰 두 대로 가족 코드 써 보기 (playwright 필요)
+node tests/sound.js         # 음악과 효과음을 소리로 만들어 크기 확인, 화면마다 곡이 바뀌는지 (playwright 필요)
 node tests/play.js          # 앱을 처음부터 끝까지 눌러 보기 (playwright 필요)
 ```

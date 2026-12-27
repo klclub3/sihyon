@@ -120,27 +120,22 @@ const stars = n => `<span class="st">${icon('star')}${n}</span>`, badge = i => {
 const count = right => { const l = S.log[day()] ||= { n: 0, ok: 0 }; l.n++; bump('n'); if (right) { l.ok++; S.right++; } };
 
 /* ───────── 소리 ───────── */
-let ac;
-function beep(notes) {
-  if (!S.sound) return;
-  try {
-    ac ||= new (window.AudioContext || webkitAudioContext)(); ac.resume();
-    notes.forEach(([f, t, l = .14]) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.18, s); g.gain.exponentialRampToValueAtTime(.001, s + l); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + l); });
-  } catch { }
-}
-const SND = { ok: [[660, 0], [990, .1, .25]], no: [[260, 0], [200, .13, .25]], tap: [[520, 0, .06]], win: [[523, 0], [659, .13], [784, .26], [1047, .4, .5]] };
+loadSound(S.sound !== false);
+// 지금 화면에 어울리는 배경음악 (sound.js가 물어본다)
+scene = () => game ? 'cloud' : ses && !ses.over ? ses.mon !== undefined ? 'battle' : 'quiz' : 'home';
 const canSpeak = 'speechSynthesis' in window;
+let talking = null;
 function speak(q) {
   try {
     speechSynthesis.cancel();
     const t = q.en || q.q.replace(/\{(\d+)\/(\d+)\}/g, '$2분의 $1').replace(/□/g, ' 네모 ').replace(/ - /g, ' 빼기 ').replace(/\+/g, ' 더하기 ').replace(/×/g, ' 곱하기 ').replace(/÷/g, ' 나누기 ').replace(/=/g, ' 은 ');
-    const u = new SpeechSynthesisUtterance(t); u.lang = q.en ? 'en-US' : 'ko-KR'; u.rate = .9; speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(t); u.lang = q.en ? 'en-US' : 'ko-KR'; u.rate = .9; hush(12000); u.onend = u.onerror = () => { if (talking === u) hush(0); }; talking = u; speechSynthesis.speak(u);
   } catch { }
 }
 
 /* ───────── 화면 틀 ───────── */
 const TABS = { home: '학습 길', mission: '미션', play: '놀이터', friends: '친구들', log: '기록' };
-const VIEWS = { home, quest, mission, play, friends, shop, log, note }, PARENT = { quest: 'home', shop: 'friends', note: 'log' };
+const VIEWS = { home, quest, mission, play, friends, shop, log, note, set: settings }, PARENT = { quest: 'home', shop: 'friends', note: 'log' };
 const SEG = { home: [['home', '오늘의 알'], ['quest', '모험']], friends: [['friends', '내 친구'], ['shop', '뽑기와 옷']], log: [['log', '나의 기록'], ['note', '오답 노트']] };
 let ses = null, game = null, setup = false;
 const tab = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'home'; };
@@ -150,7 +145,7 @@ function show() {
   stopGame(); ses = null;
   if (!S.grade || setup || !nOwn()) return hello();
   const t = tab(), top = PARENT[t] || t;
-  app.innerHTML = `<header class="top"><div class="wrap"><button class="chip" data-act="setup" aria-label="학년 바꾸기">${S.grade}학년</button><span class="chip" aria-label="연속 ${streak()}일">${icon('flame')}${streak()}</span><span class="chip" aria-label="별 ${S.pts}개">${icon('star')}<span id="pts">${S.pts}</span></span></div></header>
+  app.innerHTML = `<header class="top"><div class="wrap"><button class="chip" data-act="setup" aria-label="학년 바꾸기">${S.grade}학년</button><span class="chip" aria-label="연속 ${streak()}일">${icon('flame')}${streak()}</span><span class="chip" aria-label="별 ${S.pts}개">${icon('star')}<span id="pts">${S.pts}</span></span><button class="gear" data-tab="set" aria-label="설정" ${t === 'set' ? 'aria-current="page"' : ''}>${icon('gear')}</button></div></header>
   ${SEG[top] ? `<div class="seg"><div class="wrap">${SEG[top].map(([k, v]) => `<button data-tab="${k}" ${k === t ? 'aria-current="page"' : ''}>${v}</button>`).join('')}</div></div>` : ''}
   <main class="view">${VIEWS[t]()}</main>
   <nav class="tabs"><div class="wrap">${Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" ${k === top ? 'aria-current="page"' : ''}>${icon(k)}${v}${k === 'mission' && gift() ? '<i class="dot"></i>' : ''}</button>`).join('')}</div></nav>`;
@@ -163,7 +158,7 @@ function hello() {
   <section class="wrap stack"><h2>몇 학년인가요?</h2><div class="grades">${[1, 2, 3, 4, 5, 6].map(n => btn('grade', n + '학년', 'line', `data-g="${n}" aria-pressed="${n === g}"`)).join('')}</div>
   <div><label for="name">별명 (안 써도 돼요)</label><input type="text" id="name" maxlength="10" autocomplete="off" value="${esc(S.name)}"></div>
   ${first ? `<div><h2>첫 짝꿍을 골라요</h2><p class="small">짝꿍마다 문제를 풀 때 도와주는 방법이 달라요.</p></div><div class="starters">${STARTERS.map(i => `<button data-act="starter" data-i="${i}" aria-pressed="false">${friend(i)}<b>${FRIENDS[i][0]}</b><span>${abilityOf(i).name}</span></button>`).join('')}</div>` : ''}
-  ${btn('begin', g && setup ? '저장하기' : '시작하기', '', g && !first ? '' : 'disabled')}${online && !g ? btn('code', '가족 코드가 있어요', 'line') : ''}</section></main>`;
+  ${btn('begin', g && setup ? '저장하기' : '시작하기', '', g && !first ? '' : 'disabled')}${online && !g ? btn('code', '다른 휴대폰에서 이어하기', 'line') : ''}</section></main>`;
 }
 
 /* ───────── 학습 길 ───────── */
@@ -247,7 +242,7 @@ function reveal(got) {
   const top = Math.max(...got.map(x => x.g)), one = got.length === 1;
   app.innerHTML = `<main class="end g${top}"><div class="wrap"><h1>${one ? `${nameOf(got[0].i)}, 안녕!` : `친구 ${got.length}명을 만났어요!`}</h1>${one ? `<p>${badge(got[0].i)} ${got[0].text}</p><div class="hatch"><div class="f">${friend(got[0].i)}</div></div><p>${abilityOf(got[0].i).name}: ${abilityOf(got[0].i).say}</p>` : `<div class="five">${got.map((x, k) => `<div style="--k:${k}">${friend(x.i)}<b>${nameOf(x.i)}</b>${badge(x.i)}<span>${x.text}</span></div>`).join('')}</div>`}
   ${one ? btn('pal', '짝꿍 하기', '', `data-i="${got[0].i}"`) : ''}${S.pts >= PRICE[got.length] ? btn('pull', `또 뽑기 ${stars(PRICE[got.length])}`, 'gold', `data-n="${got.length}"`) : ''}${btn('home', '상점으로', 'line')}</div></main>`;
-  beep(top > 1 ? SND.win : SND.ok); ses = { over: true, kind: 'shop' };
+  beep(top > 1 ? 'rare' : 'pull'); ses = { over: true, kind: 'shop' };
 }
 
 /* ───────── 친구들 ───────── */
@@ -268,9 +263,18 @@ function log() {
   <div class="box big"><div><b>${streak()}일</b><span>연속으로 했어요</span></div><div><b>${days}일</b><span>알을 깼어요</span></div><div><b>${S.right}개</b><span>한 번에 맞혔어요</span></div></div>
   <div class="box"><h3>${m + 1}월</h3><div class="cal">${[...'일월화수목금토'].map(d => `<i>${d}</i>`).join('')}${cells}</div></div>
   <div class="box"><h3>과목별 정답률</h3>${st.length ? st.map(s => { const [r, t] = S.stat[s], p = Math.round(r / t * 100); return `<div class="bar"><span>${SUBJ[s]}</span><div><i style="width:${p}%;background:var(--${s})"></i></div><span>${p}% (${t}문제)</span></div><p class="small lvl">지금 ${lvOf(s)}단계 · ${lvName(lvOf(s))} 수준</p>`; }).join('') + (weak ? `<p style="margin-top:14px"><b>${SUBJ[weak]}</b> 연습을 조금 더 하면 좋아요.</p>` : '') : '<p class="small" style="margin-top:8px">문제를 풀면 여기에 나타나요.</p>'}</div>
-  ${online ? `<div class="box stack"><h3>가족 코드</h3>${fam ? `<div class="code">${dash(fam.code)}</div><p class="small" id="sync" role="status">${syncText()}</p><p>새 휴대폰에서 이 코드를 넣으면 기록이 이어져요. 사진을 찍거나 적어 두고, 가족에게만 알려 주세요.</p>${btn('copy', '코드 복사하기', 'line')}` : `<p>코드를 만들면 휴대폰을 바꾸거나 잃어버려도 기록을 되찾을 수 있어요. 별명과 학습 기록만 저장해요.</p>${btn('makecode', '가족 코드 만들기')}`}${btn('code', fam ? '다른 아이로 바꾸기' : '가족 코드 넣기', 'line')}</div>` : ''}
   <div class="box"><h3>공부 점검</h3><p style="margin:8px 0 12px">더 공부할 주제 <b>${Object.keys(S.need).length}개</b>, 공부를 마친 주제 <b>${S.done.length}개</b>, 오답 노트 <b>${S.wrong.length}문제</b></p><button class="btn line" data-tab="note">오답 노트 보기</button></div>
-  <div class="box stack"><h3>설정</h3>${btn('sound', S.sound ? '소리 끄기' : '소리 켜기', 'line')}${btn('setup', '학년·별명 바꾸기', 'line')}<button class="link" data-act="reset">기록 모두 지우기</button>
+  </div>`;
+}
+
+/* ───────── 설정 ───────── */
+function settings() {
+  const sw = (k, ic, name, say) => `<button class="sw" role="switch" aria-checked="${sset[k]}" data-act="sw" data-k="${k}">${icon(ic)}<span><b>${name}</b>${say}</span><i></i></button>`;
+  return `<div class="wrap pad stack"><h1>설정</h1>
+  <div class="box"><h2>소리</h2>${sw('bgm', 'music', '배경음악', '화면마다 다른 음악이 나와요')}${sw('fx', 'speaker', '효과음', '정답, 뽑기, 몬스터 소리')}
+  <div class="vol ${sset.bgm ? '' : 'off'}"><b>음악 크기</b><div>${[['low', '작게'], ['mid', '보통'], ['high', '크게']].map(([k, n]) => `<button data-act="vol" data-k="${k}" aria-pressed="${sset.vol === k}" ${sset.bgm ? '' : 'disabled'}>${n}</button>`).join('')}</div></div></div>
+  ${online ? `<div class="box stack"><h2>가족 코드</h2>${fam ? `<div class="code">${dash(fam.code)}</div><p class="small" id="sync" role="status">${syncText()}</p><p>다른 휴대폰에서 이 코드를 넣으면 기록이 이어져요. 가족에게만 알려 주세요.</p>${btn('copy', '코드 복사하기')}${btn('code', '다른 아이로 바꾸기', 'line')}` : `<p>버튼을 누르면 앱이 8글자 코드를 만들어 줘요. 다른 휴대폰에서도 이어 할 수 있고, 휴대폰을 잃어버려도 기록을 되찾을 수 있어요.</p>${btn('makecode', '가족 코드 만들기')}${btn('code', '이미 만든 코드 넣기', 'line')}`}</div>` : ''}
+  <div class="box stack"><h2>아이 정보</h2><p>${S.name ? esc(S.name) + ', ' : ''}${S.grade}학년</p>${btn('setup', '학년·별명 바꾸기', 'line')}<button class="link" data-act="reset">기록 모두 지우기</button>
   <p class="small">기록은 이 휴대폰에 자동으로 저장돼요. ${online && !fam ? '브라우저의 사이트 데이터를 지우면 함께 지워지니 가족 코드를 만들어 두세요.' : ''}</p><claude-share></claude-share></div></div>`;
 }
 
@@ -361,7 +365,7 @@ function help() {
     else if (id === 'erase' || same) t = erase();
     else t = `정답의 첫 글자는 '${q.a[0]}'예요.`;
   }
-  ses.help--; cur.helped = true; cur.hint = t; save(); drawQ(); beep(SND.tap);
+  ses.help--; cur.helped = true; cur.hint = t; save(); drawQ(); beep('help');
 }
 function check() {
   const q = cur.q, ok = ans() === q.a, first = !ses.miss[q.id], life = ses.hearts !== undefined, g = gradeOf(S.buddy);
@@ -369,7 +373,7 @@ function check() {
   if (!ok && first && !cur.helped && ses.help && abilityOf(S.buddy).id === 'shield') {
     ses.help--; cur.helped = true; cur.hint = `${nameOf(S.buddy)}${josa(nameOf(S.buddy), '가')} 막아 줬어요! 다시 한 번 생각해 봐요.`;
     if (cur.sel != null) { if (q.t !== 'ox') cur.out = [cur.sel]; cur.sel = null; } cur.txt = ''; cur.put = [];
-    save(); drawQ(); return beep(SND.no);
+    save(); drawQ(); return beep('help');
   }
   cur.shown = true; cur.plus = 0;
   if (first) {
@@ -407,7 +411,7 @@ function check() {
     const f = S.hatched % 30; S.log[day()] = { ...S.log[day()], done: 1, f }; S.hatched++; S.daily = null; bump('egg');
     ses.text = gain(f).text; const bonus = 100 + Math.min(7, streak()) * 10; S.pts += bonus; ses.pts += bonus;
   }
-  save(); drawQ(); beep(ok ? SND.ok : SND.no);
+  save(); drawQ(); beep(cur.grew || cur.done ? 'up' : ses.mon !== undefined ? ok ? 'hit' : 'ouch' : ok ? 'ok' : 'no');
   $('.foot .btn').focus({ preventScroll: true });
 }
 function finish() {
@@ -420,7 +424,7 @@ function finish() {
   <div class="hatch">${pic}</div>
   <div class="score"><span><b>+${pts}</b>모은 별</span>${mon === undefined && !lost ? `<span><b>${first}/${total}</b>한 번에 정답</span>` : ''}${daily ? `<span><b>${streak()}일</b>연속 도전</span>` : ''}</div>
   ${daily ? btn('pal', `${FRIENDS[f][0]}${hasFinal(FRIENDS[f][0]) ? '과' : '와'} 짝꿍 하기`, '', `data-i="${f}"`) + btn('home', '계속하기', 'line') : kind === 'boss' ? btn('boss', lost ? '다시 도전' : '다음 몬스터') + btn('home', '계속하기', 'line') : isQuest && lost ? btn('request', '다시 도전') + btn('home', '모험 지도로', 'line') : btn('home', isQuest ? '모험 지도로' : kind === 'study' || kind === 'wrong' ? '노트로 가기' : '계속하기')}</div></main>`;
-  beep(lost ? SND.no : SND.win); ses = { over: true, kind };
+  beep(lost ? 'lose' : daily ? 'hatch' : 'win'); ses = { over: true, kind };
 }
 const hasFinal = w => (w.charCodeAt(w.length - 1) - 44032) % 28 > 0;
 
@@ -453,14 +457,14 @@ function hop(i) {
   const ok = game.o[i] === game.q.a, c = document.querySelectorAll('.cl')[i], h = $('.hop'), a = c.getBoundingClientRect(), b = h.getBoundingClientRect(), g = game;
   h.style.transform = `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top - b.bottom + 26}px)`;
   if (ok) game.up++; else { game.left -= 3; setTimeout(() => { if (game === g) { c.classList.add('fall'); h.style.transform = ''; } }, 230); }
-  beep(ok ? SND.ok : SND.no); $('#up').textContent = game.up + '층';
+  beep(ok ? 'hop' : 'no'); $('#up').textContent = game.up + '층';
   setTimeout(() => { if (game === g) ask(); }, ok ? 380 : 750);
 }
 function stopGame() { if (game) clearInterval(game.timer); game = null; }
 function endGame() {
-  const up = game.up, rec = up > S.best; won = up * 2; stopGame(); if (rec) S.best = up; best('up', up); S.pts += won; save();
+  const up = game.up, rec = up > S.best, won = up * 2; stopGame(); if (rec) S.best = up; best('up', up); S.pts += won; save();
   app.innerHTML = `<main class="end"><div class="wrap"><h1>${rec ? '새로운 최고 기록!' : '높이 올라갔어요!'}</h1><div class="hatch"><div class="f">${pal()}</div></div><div class="score"><span><b>+${won}</b>모은 별</span><span><b>${up}층</b>이번 기록</span><span><b>${S.best}층</b>최고 기록</span></div>${btn('game', '한 번 더')}${btn('leave', '놀이터로', 'line')}</div></main>`;
-  beep(SND.win); ses = { over: true, kind: 'game' };
+  beep('win'); ses = { over: true, kind: 'game' };
 }
 
 /* ───────── 확인 창 ───────── */
@@ -469,12 +473,12 @@ function modal(html) { $('dialog')?.remove(); document.body.insertAdjacentHTML('
 /* ───────── 누르기 ───────── */
 const again = () => { const v = $('.view')?.scrollTop || 0; show(); if ($('.view')) $('.view').scrollTop = v; }; // 보던 자리 그대로 다시 그리기
 const go = t => { ses = null; if (location.hash === '#' + t) show(); else location.hash = t; };
-const prize = n => { S.pts += n; save(); again(); beep(SND.win); };
+const prize = (n, snd = 'coin') => { S.pts += n; save(); again(); beep(snd); };
 const canBegin = () => { $('[data-act=begin]').disabled = !$('.grades [aria-pressed=true]') || !!$('.starters') && !$('.starters [aria-pressed=true]'); };
 const BACKTO = { daily: 'home', shop: 'shop', quest: 'quest', study: 'note', wrong: 'note' };
 const ACT = {
   grade(b) { const v = $('#name').value; document.querySelectorAll('.grades .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); $('#name').value = v; },
-  starter(b) { document.querySelectorAll('.starters button').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); beep(SND.tap); },
+  starter(b) { document.querySelectorAll('.starters button').forEach(x => x.setAttribute('aria-pressed', x === b)); canBegin(); beep('tap'); },
   begin() { const g = +$('.grades [aria-pressed=true]').dataset.g; if (g !== S.grade) { S.daily = null; S.skill = {}; S.today = null; } S.grade = g; S.name = $('#name').value.trim(); const st = $('.starters [aria-pressed=true]'); if (st) { S.own[st.dataset.i] = 1; S.buddy = +st.dataset.i; } setup = false; save(); navigator.storage?.persist?.().catch(() => { }); go(tab()); },
   setup() { setup = true; hello(); },
   daily() {
@@ -485,11 +489,11 @@ const ACT = {
   practice(b) { start(newSes('practice', draw(b.dataset.s, lvOf(b.dataset.s), 10, seenOf()))); },
   study(b) { studyCard(b.dataset.k); },
   gostudy() { $('dialog').close(); start(newSes('study', plan)); },
-  got(b) { const q = S.wrong[+b.dataset.i]; q.ok = q.ok ? 0 : 1; save(); const v = $('.view').scrollTop, open = [...document.querySelectorAll('.wq')].map(d => d.open); show(); document.querySelectorAll('.wq').forEach((d, i) => { d.open = open[i]; }); $('.view').scrollTop = v; beep(SND.tap); },
+  got(b) { const q = S.wrong[+b.dataset.i]; q.ok = q.ok ? 0 : 1; save(); const v = $('.view').scrollTop, open = [...document.querySelectorAll('.wq')].map(d => d.open); show(); document.querySelectorAll('.wq').forEach((d, i) => { d.open = open[i]; }); $('.view').scrollTop = v; beep('tap'); },
   wrong() { start(newSes('wrong', S.wrong.slice(0, 10))); },
-  opt(b) { if (!cur.shown) { cur.sel = +b.dataset.i; drawQ(); beep(SND.tap); } },
+  opt(b) { if (!cur.shown) { cur.sel = +b.dataset.i; drawQ(); beep('tap'); } },
   key(b) { if (cur.shown) return; const k = b.dataset.k; cur.txt = k === '지움' ? cur.txt.slice(0, -1) : k === '.' && (cur.txt.includes('.') || !cur.txt) || cur.txt.length > 8 ? cur.txt : cur.txt + k; drawQ(); },
-  put(b) { if (!cur.shown) { cur.put.push(+b.dataset.i); drawQ(); beep(SND.tap); } },
+  put(b) { if (!cur.shown) { cur.put.push(+b.dataset.i); drawQ(); beep('tap'); } },
   unput(b) { if (!cur.shown) { cur.put.splice(+b.dataset.i, 1); drawQ(); } },
   check, next, speak() { speak(cur.q); },
   quit() {
@@ -503,25 +507,26 @@ const ACT = {
   boss() { start({ ...newSes('boss', mixSet(S.grade, 9, seenOf(), lvOf)), hearts: 3, goal: 7, mon: S.boss % MONSTERS.length }); },
   help,
 claim(b) { const m = b.dataset.m; if (!ready(m)) return; today().got.push(m); prize(MISSIONS[m][3]); },
-  stamp() { const t = today(); if (t.att) return; const n = STAMPS[S.att % 7]; t.att = 1; S.att++; prize(n); },
-  box() { const t = today(); if (t.box || t.got.length < t.list.length) return; t.box = 1; prize(100); },
+  stamp() { const t = today(); if (t.att) return; const n = STAMPS[S.att % 7]; t.att = 1; S.att++; prize(n, 'stamp'); },
+  box() { const t = today(); if (t.box || t.got.length < t.list.length) return; t.box = 1; prize(100, 'win'); },
   tale() { const { reg, step } = where(), x = REGIONS[reg]; modal(`${step === 4 ? monster(x[6]) : guide()}<h2>${x[4][step]}</h2><p>${x[5][step]}</p>${btn('goquest', '도전!', 'gold')}${btn('stay', '나중에', 'line')}`); },
   goquest() { $('dialog').close(); startQuest(); },
   request: startQuest,
   pull(b) { const n = +b.dataset.n; if (S.pts < PRICE[n]) return; S.pts -= PRICE[n]; const got = [...Array(n)].map(pullOne); save(); reveal(got); },
   item(b) {
     const i = +b.dataset.i, [slot, name, price] = ITEMS[i];
-    if (S.items.includes(i)) { if (S.wear[slot] === i) delete S.wear[slot]; else S.wear[slot] = i; save(); again(); return beep(SND.tap); }
+    if (S.items.includes(i)) { if (S.wear[slot] === i) delete S.wear[slot]; else S.wear[slot] = i; save(); again(); return beep('wear'); }
     if (!price) return modal(`${itemArt(i)}<h2>${name}</h2><p>모험에서 ${REGIONS.find(x => x[7] === i)[0]}의 대장을 이기면 받을 수 있어요.</p>${btn('stay', '알겠어요')}`);
     if (S.pts < price) return modal(`${itemArt(i)}<h2>별이 ${price - S.pts}개 더 필요해요</h2><p>문제를 풀거나 미션을 하면 별을 모을 수 있어요.</p>${btn('stay', '알겠어요')}`);
     modal(`${friend(S.buddy, '', { ...S.wear, [slot]: i })}<h2>${name}</h2><p>별 ${price}개로 살까요? 지금 별이 ${S.pts}개 있어요.</p>${btn('buy', `사기 ${stars(price)}`, 'gold', `data-i="${i}"`)}${btn('stay', '다음에', 'line')}`);
   },
-  buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || !price || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep(SND.win); },
+  buy(b) { const i = +b.dataset.i, [slot, , price] = ITEMS[i]; $('dialog').close(); if (S.items.includes(i) || !price || S.pts < price) return; S.pts -= price; S.items.push(i); S.wear[slot] = i; save(); again(); beep('wear'); },
   pal(b) { const t = ses?.kind === 'shop' ? 'friends' : 'home'; S.buddy = +b.dataset.i; save(); go(t); },
   meet(b) { const i = +b.dataset.i, a = abilityOf(i); modal(`${friend(i, '', i === S.buddy ? S.wear : null)}<h2>${nameOf(i)} ${badge(i)}</h2><p>레벨 ${lv(i)}${lv(i) < MAXLV ? '' : ' (최고)'}<br><b>${a.name}</b>: ${a.say}<br>한 판에 ${helpOf(i)}번 · 정답마다 보너스 별 +${gradeOf(i) + lv(i) - 1}</p>${i === S.buddy ? '' : btn('pal2', '짝꿍 하기', '', `data-i="${i}"`)}${btn('stay', '닫기', 'line')}`); },
   pal2(b) { $('dialog').close(); S.buddy = +b.dataset.i; save(); show(); },
   game: startGame, hop(b) { hop(+b.dataset.i); },
-  sound() { S.sound = !S.sound; save(); again(); },
+  sw(b) { const k = b.dataset.k; setSound({ [k]: !sset[k] }); again(); $(`[data-k=${k}]`).focus({ preventScroll: true }); beep('tap'); },
+  vol(b) { setSound({ vol: b.dataset.k }); again(); $(`[data-k=${b.dataset.k}]`).focus({ preventScroll: true }); },
   reset() { modal(`<h2>기록을 모두 지울까요?</h2><p>${fam ? '이 휴대폰과 가족 코드에 저장된 ' + (S.name ? esc(S.name) + '의 ' : '이 아이의 ') : '친구들과 학습 '}기록이 사라지고 되돌릴 수 없어요. 어른과 함께 정해 주세요.</p><p id="err" role="alert"></p>${btn('stay', '지우지 않기')}${btn('wipe', '모두 지우기', 'line')}`); },
   async wipe(b) {
     if (fam && online) { b.disabled = true; try { await api('remove', fam); } catch (e) { if (e.message !== 'no-family') { b.disabled = false; $('#err').textContent = why(e); return; } } setFam(null); }
@@ -533,7 +538,7 @@ claim(b) { const m = b.dataset.m; if (!ready(m)) return; today().got.push(m); pr
     catch (e) { if (b.isConnected) { b.disabled = false; b.textContent = '가족 코드 만들기'; } modal(`<h2>만들지 못했어요</h2><p>${why(e)}</p>${btn('stay', '닫기')}`); }
   },
   async copy(b) { try { await navigator.clipboard.writeText(dash(fam.code)); b.textContent = '복사했어요'; } catch { b.textContent = '위의 코드를 직접 적어 주세요'; } },
-  code() { modal(`<h2>가족 코드 넣기</h2><p>8글자 코드를 넣어 주세요.</p><label for="code" hidden>가족 코드</label><input type="text" id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" value="${fam ? dash(fam.code) : ''}"><p id="err" role="alert"></p>${btn('opencode', '찾기')}${btn('stay', '닫기', 'line')}`); },
+  code() { modal(`<h2>가족 코드 넣기</h2><p>다른 휴대폰에서 만든 8글자 코드를 넣어 주세요.${fam ? '' : '<br><b>처음이라면 넣지 않아도 돼요.</b> 닫고 시작한 뒤, 오른쪽 위 톱니바퀴(설정)에서 만들 수 있어요.'}</p><label for="code" hidden>가족 코드</label><input type="text" id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" value="${fam ? dash(fam.code) : ''}"><p id="err" role="alert"></p>${btn('opencode', '찾기')}${btn('stay', '닫기', 'line')}`); },
   async opencode(b) {
     b.disabled = true; $('#err').textContent = '';
     try {

@@ -67,7 +67,9 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await p.click('[data-act=pull][data-n="5"]'); await p.waitForTimeout(1500); await shot('s3-five'); await wide('five'); await p.click('[data-act=home]');
   for (const i of [6, 8, 13, 16]) { await p.click(`[data-act=item][data-i="${i}"]`); await p.click('[data-act=buy]'); } s = await store(); assert.deepEqual(s.wear, { hat: 6, face: 8, neck: 13, back: 16 }); await p.evaluate(() => { document.querySelector('.closet').scrollIntoView(); }); await shot('s4-dress');
   await p.click('[data-act=item][data-i="8"]'); assert.equal((await store()).wear.face, undefined); await p.click('[data-act=item][data-i="9"]'); await p.click('dialog [data-act=stay]'); assert(!(await store()).items.includes(9));
-  await p.click('[data-tab=log]'); await shot('10-log'); await wide('log'); assert((await p.textContent('h1')).includes('<b>하늘'));
+  await p.click('[data-tab=log]'); await shot('10-log');
+  await p.click('[data-tab=set]'); await shot('t1-set'); await wide('set'); const snd = () => p.evaluate(() => JSON.parse(localStorage['todayegg:sound']));
+  await p.click('[data-act=vol][data-k=low]'); await p.click('[data-k=fx]'); assert.deepEqual(await snd(), { bgm: true, fx: false, vol: 'low' }); await p.click('[data-k=bgm]'); await p.reload(); await p.waitForSelector('[data-k=bgm][aria-checked=false]'); assert(await p.isDisabled('[data-act=vol]')); await p.click('[data-k=bgm]'); await p.click('[data-k=fx]'); await p.click('[data-tab=log]'); await p.waitForSelector('.cal'); await wide('log'); assert((await p.textContent('h1')).includes('<b>하늘'));
   await p.click('[data-tab=friends]'); await shot('11-friends'); await wide('friends');
   // 다음 날이 되면 새 알, 연속 기록 유지
   await p.evaluate(() => { const s = JSON.parse(localStorage['todayegg:v1']), k = Object.keys(s.log)[0], d = new Date(); d.setDate(d.getDate() - 1); s.log = { [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`]: s.log[k] }; s.hatched = 14; localStorage['todayegg:v1'] = JSON.stringify(s); });
