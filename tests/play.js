@@ -30,11 +30,11 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     if (n === 4) { await p.reload(); await p.evaluate(() => { location.hash = 'home'; }); await p.waitForSelector('.now'); await shot('5-resume'); await p.click('[data-act=daily]'); continue; } // 껐다 켜기
     await p.click('[data-act=next]');
   }
-  assert.equal(n, 11, '틀린 문제는 한 번 더 나와야 함'); await p.waitForTimeout(1800); await shot('6-hatch'); await wide('end');
-  let s = await store(); assert.equal(s.hatched, 1); assert(s.pts > 180, '별이 쌓여야 함'); assert.deepEqual(Object.keys(s.own), ['0', '1']); assert.equal(s.right, 9); assert.equal(s.wrong.length, 1); assert(s.wrong[0].my, '내 답을 기억해야 함'); assert.equal(Object.keys(s.need).length, 1);
-  assert.equal(s.stage, 1, '9개를 한 번에 맞혀 다음 단계로'); await p.click('[data-act=pal]'); await p.waitForSelector('.now'); await shot('7-home-done');
-  // 하루 다섯 개까지, 못 맞히면 같은 단계
-  { const o = await store(), d = Object.keys(o.log)[0]; await put(p, { log: { [d]: { ...o.log[d], done: 4 } } }); await p.click('[data-act=daily]'); while (await p.locator('.q').count()) { const x = (await store()).daily; await solve(x.queue[0], !!x.miss[x.queue[0].id]); await p.click('[data-act=next]'); } await p.waitForTimeout(1700); await shot('7b-stay'); const y = await store(); assert.equal(y.stage, 1); assert.equal(y.log[d].done, 5); assert.equal(await p.locator('[data-act=daily]').count(), 0); await p.click('[data-act=home]'); await p.waitForSelector('.next'); await shot('7c-full'); await put(p, { ...o }); }
+  assert.equal(n, 11, '틀린 문제는 한 번 더 나와야 함'); await p.waitForTimeout(1800); await shot('6-shard'); await wide('end');
+  let s = await store(); assert.equal(s.hatched, 0); assert.equal(s.shard, 1, '한 번에 조각 하나'); assert(s.pts > 180, '별이 쌓여야 함'); assert.deepEqual(Object.keys(s.own), ['1']); assert.equal(s.right, 9); assert.equal(s.wrong.length, 1); assert(s.wrong[0].my, '내 답을 기억해야 함'); assert.equal(Object.keys(s.need).length, 1);
+  assert.equal(s.stage, 1, '9개를 한 번에 맞혀 다음 단계로'); await p.click('[data-act=home]'); await p.waitForSelector('.now'); await shot('7-home-done');
+  // 다섯 번째 조각에서 알이 깨진다. 하루 다섯 조각까지, 못 맞히면 같은 단계
+  { const o = await store(), d = Object.keys(o.log)[0]; await put(p, { shard: 4, log: { [d]: { ...o.log[d], done: 4 } } }); await shot('7a-four'); await p.click('[data-act=daily]'); while (await p.locator('.q').count()) { const x = (await store()).daily; await solve(x.queue[0], !!x.miss[x.queue[0].id]); await p.click('[data-act=next]'); } await p.waitForTimeout(1700); await shot('7b-stay'); const y = await store(); assert.equal(y.stage, 1); assert.equal(y.log[d].done, 5); assert.deepEqual([y.shard, y.hatched, y.log[d].f, y.own[0]], [0, 1, 0, 1]); assert.equal(await p.locator('[data-act=daily]').count(), 0); await p.click('[data-act=home]'); await p.waitForSelector('.next'); await shot('7c-full'); await put(p, { ...o }); }
   await p.click('[data-tab=play]'); await shot('8-play'); await wide('play');
   await p.click('[data-act=wrong]'); await solve(s.wrong[0], true); await p.click('[data-act=next]'); await p.click('[data-act=home]'); assert.equal((await store()).wrong.length, 0);
   await p.click('[data-tab=play]'); await p.click('[data-act=game]'); await shot('9-game'); for (let i = 0; i < 4; i++) { await p.click('.cl.a'); await p.waitForTimeout(900); } await p.click('[data-act=quit]');
@@ -58,14 +58,15 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   s = await store(); assert.deepEqual(s.need, {}); assert.equal(s.done.length, 2); assert.equal(s.today.c.study, 2);
   await put(p, { need: {}, wrong: [] });
   // 모험: 다섯 칸을 지나 보상 아이템까지
-  await p.click('[data-tab=home]'); await p.click('.seg [data-tab=quest]'); await shot('q1-quest'); await wide('quest'); await put(p, { skill: { math: [1, 38], kor: [1, 0], soc: [7, 0], sci: [7, 0], eng: [7, 0] }, quest: 0 });
+  await p.click('[data-tab=home]'); await p.click('.seg [data-tab=quest]'); await shot('q1-quest'); await wide('quest'); await put(p, { skill: { math: [1, 38], kor: [1, 0], soc: [7, 0], sci: [7, 0], eng: [7, 0], gen: [7, 0] }, quest: 0 });
   for (let step = 0; step < 5; step++) {
     await p.click('.region > [data-act=tale]'); if (!step) await shot('q2-tale'); await p.click('[data-act=goquest]');
     for (let i = 0; i < 9 && await p.locator('.q').count(); i++) { const q = await p.evaluate(() => window.__q()); await solve(q, true); if (!step && i === 0) { assert(await p.locator('.grew').count(), '38점에서 맞히면 단계가 올라야 함'); await shot('q3-grew'); } await p.click('[data-act=next]'); }
     assert.equal((await store()).quest, step + 1); if (step === 4) { await p.waitForTimeout(1700); await shot('q4-win'); assert((await store()).items.includes(20)); } await p.click('[data-act=home]');
   }
   assert.equal((await store()).skill.math[0], 2); await shot('q5-next'); await put(p, { pts: 2050, pity: 9, items: [] });
-  await p.click('[data-tab=friends]'); await p.click('.seg [data-tab=shop]'); await shot('s1-shop'); await wide('shop'); await p.click('[data-act=pull][data-n="1"]'); s = await store(); assert.equal(s.pts, 1950); assert.equal(s.pity, 0, '10번째는 영웅 이상'); await p.waitForTimeout(1700); await shot('s2-one'); await p.click('[data-act=home]');
+  await p.click('[data-tab=friends]'); await p.click('.seg [data-tab=shop]'); await shot('s1-shop'); await wide('shop'); await p.click('[data-act=pull][data-n="1"]'); s = await store(); assert.equal(s.pts, 1850); assert.equal(s.pity, 0, '10번째는 영웅 이상'); await p.waitForTimeout(1700); await shot('s2-one'); await p.click('[data-act=home]');
+  await put(p, { pity: 0 }); { const x = await store(); await p.evaluate(() => { const r = Math.random; Math.random = () => .999; document.querySelector('[data-act=pull][data-n="1"]').click(); Math.random = r; }); const y = await store(); assert.deepEqual([y.pts, y.pity, y.own], [x.pts - 180, 1, x.own], '꽝이면 위로 별만'); } assert((await p.textContent('h1')).includes('꽝')); await p.waitForTimeout(1700); await shot('s2b-miss'); await wide('miss'); await p.click('[data-act=home]');
   await p.click('[data-act=pull][data-n="5"]'); await p.waitForTimeout(1500); await shot('s3-five'); await wide('five'); await p.click('[data-act=home]');
   await put(p, { pts: 20000 }); for (const i of [6, 8, 13, 16]) { await p.click(`[data-act=item][data-i="${i}"]`); await p.click('[data-act=buy]'); } s = await store(); assert.deepEqual(s.wear, { hat: 6, face: 8, neck: 13, back: 16 }); await p.evaluate(() => { document.querySelector('.closet').scrollIntoView(); }); await shot('s4-dress');
   await p.click('[data-act=item][data-i="8"]'); assert.equal((await store()).wear.face, undefined); await p.click('[data-act=item][data-i="9"]'); await p.click('dialog [data-act=stay]'); assert(!(await store()).items.includes(9));
@@ -84,7 +85,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   // 모든 학년·과목 화면이 열리는지
   for (let g = 1; g <= 6; g++) {
     await p.evaluate(g => { const s = JSON.parse(localStorage['todayegg:v1']); s.grade = g; localStorage['todayegg:v1'] = JSON.stringify(s); }, g); await p.goto(url + '#play'); await p.reload();
-    for (let i = 0; i < (g < 3 ? 3 : 5); i++) { await p.locator('.subs .tile').nth(i).click(); await p.waitForSelector('.say'); await wide('subject'); if (g === 1 && i === 1) await shot('13-g1math'); await p.click('[data-act=quit]'); await p.click('dialog [data-act=leave]'); await p.waitForSelector('.subs'); }
+    for (let i = 0; i < (g < 2 ? 4 : g < 3 ? 5 : 6); i++) { await p.locator('.subs .tile').nth(i).click(); await p.waitForSelector('.say'); await wide('subject'); if (g === 1 && i === 1) await shot('13-g1math'); await p.click('[data-act=quit]'); await p.click('dialog [data-act=leave]'); await p.waitForSelector('.subs'); }
   }
   await p.setViewportSize({ width: 360, height: 600 }); await p.goto(url + '#play'); await p.locator('.subs .tile').nth(1).click(); await wide('small'); await shot('14-small');
   await p.emulateMedia({ colorScheme: 'dark' }); await shot('15-dark');

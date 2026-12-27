@@ -35,7 +35,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   }
   await p.click('[data-act=endless]'); assert((await now()).id.startsWith('math')); await p.click('[data-act=quit]'); await p.click('dialog [data-act=leave]');
   // 오늘의 알에 그림 문제가 섞여 나오고, 껐다 켜도 그림이 그대로
-  await put(p, { grade: 4, daily: null }); await p.goto(url + '#home'); await p.click('[data-act=daily]'); await p.waitForSelector('.q'); s = await store(); assert.equal(s.daily.queue.length, 10); assert(s.daily.queue.every(q => /^(src|new|pic)-/.test(q.id)));
+  await put(p, { grade: 4, daily: null }); await p.goto(url + '#home'); await p.click('[data-act=daily]'); await p.waitForSelector('.q'); s = await store(); assert.equal(s.daily.queue.length, 10); assert(s.daily.queue.every(q => /^(src|new|pic|add)-/.test(q.id)));
   assert(await p.evaluate(() => localStorage['todayegg:v1:before-v2'].length > 10), '예전 기록 백업');
   // 듣기 버튼: 실제로 읽는 말
   await p.evaluate(() => { window.__said = []; speechSynthesis.speak = u => window.__said.push(u.text); speak({ s: 'math', q: '4 − 2 = □' }); }); assert.deepEqual(await p.evaluate(() => window.__said), ['사 빼기 이는 얼마일까요?']);

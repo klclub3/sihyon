@@ -6,7 +6,7 @@ function cleanSave(x) {
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const list = v => Array.isArray(v) ? v : [];
   const ent = (v, ok, n) => Object.entries(v && typeof v === 'object' ? v : {}).filter(([k]) => ok.test(k)).slice(-n);
-  const SUB = /^(kor|math|int|soc|sci|eng)$/, DATE = /^\d{4}-\d\d-\d\d$/, NEED = /^(kor|math|int|soc|sci|eng)\|[1-6]\|[^<>"&|]{1,40}$/;
+  const SUB = /^(kor|math|int|soc|sci|eng|gen)$/, DATE = /^\d{4}-\d\d-\d\d$/, NEED = /^(kor|math|int|soc|sci|eng|gen)\|[1-6]\|[^<>"&|]{1,40}$/;
   const quiz = q => {
     if (!q || !SUB.test(q.s) || !/^(mc|ox|num|ord)$/.test(q.t) || !str(q.q, 400) || !str(q.a, 200)) return null;
     const r = { id: str(q.id, 500), s: q.s, t: q.t, q: str(q.q, 400), a: str(q.a, 200), e: str(q.e, 400) };
@@ -30,7 +30,7 @@ function cleanSave(x) {
   }
   // 예전 기록에는 별과 친구 목록이 없으니 그동안 한 만큼 채워 줍니다
   const old = x.pts === undefined, hatched = int(x.hatched, 1e5);
-  const own = old ? Object.fromEntries([...Array(Math.min(30, hatched))].map((_, i) => [i, 1])) : Object.fromEntries(ent(x.own, /^([0-9]|[1-3][0-9]|4[01])$/, 42).map(([k, v]) => [k, int(v, 5, 1)]));
+  const own = old ? Object.fromEntries([...Array(Math.min(30, hatched))].map((_, i) => [i, 1])) : Object.fromEntries(ent(x.own, /^([0-9]|[1-5][0-9])$/, 60).map(([k, v]) => [k, int(v, 5, 1)]));
   const items = [...new Set(list(x.items).map(i => int(i, 99)))].slice(0, 100), t = x.today || {};
   return {
     v: 1, pts: old ? int(x.right) * 10 + hatched * 100 : int(x.pts), own, items, wear: Object.fromEntries(ent(x.wear, /^(hat|face|neck|back|hand)$/, 5).map(([k, v]) => [k, int(v, 99)]).filter(([, v]) => items.includes(v))),
@@ -41,13 +41,13 @@ function cleanSave(x) {
     abc: { g: int(x.abc?.g, 2), s: int(x.abc?.s, 6, 1), n: int(x.abc?.n, 1) },
     pity: int(x.pity, 9), boss: int(x.boss, 1e5), need: Object.fromEntries(ent(x.need, NEED, 30).map(([k, v]) => [k, int(v, 5, 1)])), done: list(x.done).slice(0, 30).filter(d => Array.isArray(d) && NEED.test(d[0]) && DATE.test(d[1])).map(d => [d[0], d[1]]),
     quest: int(x.quest, 1e5), att: int(x.att, 1e5),
-    skill: Object.fromEntries(ent(x.skill, SUB, 6).map(([k, v]) => [k, [int(v?.[0], 18, 1), int(v?.[1], 40, -8)]])),
-    today: DATE.test(t.d) && t.c ? { d: t.d, c: Object.fromEntries(ent(t.c, /^[a-z]{1,6}$/, 20).map(([k, v]) => [k, int(v, 1e4)])), list: list(t.list).slice(0, 5).map(m => str(m, 6)).filter(m => /^(egg|many|combo|kor|math|int|soc|sci|eng|solo|hard|up|boss|quest|again|study|dun|tow)$/.test(m)), got: list(t.got).slice(0, 5).map(m => str(m, 6)), box: int(t.box, 1), att: int(t.att, 1) } : null,
+    skill: Object.fromEntries(ent(x.skill, SUB, 7).map(([k, v]) => [k, [int(v?.[0], 18, 1), int(v?.[1], 40, -8)]])),
+    today: DATE.test(t.d) && t.c ? { d: t.d, c: Object.fromEntries(ent(t.c, /^[a-z]{1,6}$/, 20).map(([k, v]) => [k, int(v, 1e4)])), list: list(t.list).slice(0, 5).map(m => str(m, 6)).filter(m => /^(egg|many|combo|kor|math|int|soc|sci|eng|gen|solo|hard|up|boss|quest|again|study|dun|tow)$/.test(m)), got: list(t.got).slice(0, 5).map(m => str(m, 6)), box: int(t.box, 1), att: int(t.att, 1) } : null,
     at: int(x.at, 1e14), name: str(x.name, 10), grade: int(x.grade, 6), sound: x.sound !== false,
-    hatched: int(x.hatched, 1e5), stage: int(x.stage ?? Math.min(19, hatched), 1e5), buddy: int(x.buddy ?? -1, 41, -1), right: int(x.right), best: int(x.best, 1000),
+    hatched: int(x.hatched, 1e5), shard: int(x.shard, 4), stage: int(x.stage ?? Math.min(19, hatched), 1e5), buddy: int(x.buddy ?? -1, 59, -1), right: int(x.right), best: int(x.best, 1000),
     seen: Object.fromEntries(ent(x.seen, /^[0-9a-z]{1,8}$/, 9000).map(([k, v]) => [k, int(v)])),
-    stat: Object.fromEntries(ent(x.stat, SUB, 6).map(([k, v]) => [k, [int(v?.[0]), int(v?.[1], 1e6, 1)]])),
-    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: int(l.done, 5, 1), f: int(l.f, 41) } : {}) }])),
+    stat: Object.fromEntries(ent(x.stat, SUB, 7).map(([k, v]) => [k, [int(v?.[0]), int(v?.[1], 1e6, 1)]])),
+    log: Object.fromEntries(ent(x.log, DATE, 1500).map(([k, l]) => [k, { n: int(l?.n), ok: int(l?.ok), ...(l?.done ? { done: int(l.done, 5, 1), ...(l.f === undefined ? {} : { f: int(l.f, 59) }) } : {}) }])),
     wrong: list(x.wrong).slice(0, 40).map(quiz).filter(Boolean), daily
   };
 }

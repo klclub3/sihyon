@@ -23,9 +23,9 @@ const REGIONS = [
 
 // 매일 바뀌는 미션: [이름, 셀 것, 목표, 받을 별, 어느 화면으로]
 const MISSIONS = {
-  egg: ['오늘의 알 깨기', 'egg', 1, 50, 'home'], many: ['문제 20개 풀기', 'n', 20, 50, 'play'], combo: ['5번 연속으로 맞히기', 'combo', 5, 40, 'play'],
+  egg: ['알 조각 하나 모으기', 'egg', 1, 50, 'home'], many: ['문제 20개 풀기', 'n', 20, 50, 'play'], combo: ['5번 연속으로 맞히기', 'combo', 5, 40, 'play'],
   kor: ['국어 5문제 맞히기', 'kor', 5, 40, 'play'], math: ['수학 5문제 맞히기', 'math', 5, 40, 'play'], int: ['통합교과 5문제 맞히기', 'int', 5, 40, 'play'],
-  soc: ['사회 5문제 맞히기', 'soc', 5, 40, 'play'], sci: ['과학 5문제 맞히기', 'sci', 5, 40, 'play'], eng: ['영어 5문제 맞히기', 'eng', 5, 40, 'play'],
+  soc: ['사회 5문제 맞히기', 'soc', 5, 40, 'play'], sci: ['과학 5문제 맞히기', 'sci', 5, 40, 'play'], eng: ['영어 5문제 맞히기', 'eng', 5, 40, 'play'], gen: ['상식 3문제 맞히기', 'gen', 3, 40, 'play'],
   solo: ['힌트 없이 10문제 맞히기', 'solo', 10, 50, 'play'], hard: ['도전 문제 2개 맞히기', 'hard', 2, 60, 'play'], up: ['구름 계단 12층 오르기', 'up', 12, 40, 'play'],
   dun: ['요일 던전 방 하나 깨기', 'dun', 1, 50, 'dungeon'], tow: ['도전탑 5층 오르기', 'tow', 5, 50, 'tower'],
   boss: ['몬스터 한 번 이기기', 'boss', 1, 60, 'play'], quest: ['모험 한 칸 나아가기', 'quest', 1, 50, 'quest'], again: ['틀린 문제 3개 다시 맞히기', 'again', 3, 50, 'play'], study: ['더 공부할 것 한 번 공부하기', 'study', 1, 60, 'note']
@@ -38,25 +38,25 @@ const TICKETS = {
 };
 const STAMPS = [20, 20, 30, 30, 40, 50, 150]; // 출석 도장 7칸의 선물
 const MONTHLY = [[5, 1], [10, 1], [15, 2], [20, 2], [25, 3]]; // 한 달 출석: [날수, 무료 뽑기권]
-// 요일 던전: 일요일부터. 1·2학년과 3~6학년이 다르고, 주말(mix)은 모든 과목을 섞고 뽑기권이 두 배
-const WEEK = { low: ['mix', 'kor', 'math', 'int', 'kor', 'math', 'mix'], high: ['mix', 'kor', 'math', 'eng', 'sci', 'soc', 'mix'] };
+// 요일 던전: 일요일부터. 학년마다 과목이 조금씩 다르고, 주말(mix)은 모든 과목을 섞고 뽑기권이 두 배
+const WEEK = { 1: ['mix', 'kor', 'math', 'int', 'eng', 'math', 'mix'], 2: ['mix', 'kor', 'math', 'int', 'eng', 'gen', 'mix'], high: ['mix', 'kor', 'math', 'eng', 'sci', 'soc', 'mix'] };
 const DAYS = '일월화수목금토';
-const dungeonOf = (g, w) => WEEK[g < 3 ? 'low' : 'high'][w];
+const dungeonOf = (g, w) => (WEEK[g] || WEEK.high)[w];
 const ROOMS = [['첫째 방', '내 실력에 딱 맞아요', 0, 30, 0], ['둘째 방', '조금 더 어려워요', 1, 50, 0], ['대장 방', '많이 어려워요!', 3, 50, 1]]; // [이름, 설명, 더 어려운 단계, 별, 뽑기권]
 // 도전탑: 한 층에 한 문제, 한 층마다 난이도가 한 단계씩 오른다. 가장 높은 단계에 닿으면 시간 제한이 생기고 점점 짧아진다
 const towerLv = (g, floor) => Math.max(1, g * 3 - 5) + floor - 1;
 const towerTime = (g, floor) => { const over = towerLv(g, floor) - 18; return over > 0 ? Math.max(15, 65 - over * 5) : 0; };
 function towerQ(g, floor, prev, seen) {
-  const l = Math.min(18, towerLv(g, floor)), subs = l < 7 ? ['kor', 'math', ...(g < 3 ? ['int'] : [])] : g < 3 ? ['kor', 'math', 'soc', 'sci'] : ['kor', 'math', 'soc', 'sci', 'eng'];
+  const l = Math.min(18, towerLv(g, floor)), subs = l < 7 ? ['kor', 'math', 'eng', ...(g < 3 ? ['int'] : []), ...(l > 3 ? ['gen'] : [])] : ['kor', 'math', 'soc', 'sci', 'eng', 'gen'];
   return atLevel(pick(subs.filter(s => s !== prev)), l, 1, seen, new Set())[0] || atLevel('math', l, 1, seen, new Set())[0];
 }
 // 학년을 바꿔도 오늘의 미션은 그대로 둔다. 새 학년에 없는 과목 미션만, 아직 못 마쳤으면 다른 공부 미션으로 바꾼다
 function refitMissions(t, g) {
-  const can = [...subjectsOf(g), 'eng'], done = m => t.got.includes(m) || (t.c[MISSIONS[m][1]] || 0) >= MISSIONS[m][2];
+  const can = subjectsOf(g), done = m => t.got.includes(m) || (t.c[MISSIONS[m][1]] || 0) >= MISSIONS[m][2];
   t.list.forEach((m, i) => { if (!SUBJ[m] || can.includes(m) || done(m)) return; const L = ['kor', 'math', 'eng', 'solo', 'hard'].filter(x => !t.list.includes(x)); t.list[i] = L.find(x => !done(x)) || L[0]; });
 }
-// 오늘의 미션 다섯 개: 알 깨기와 요일 던전은 늘 있고, 공부 두 개와 놀이 한 개를 고른다
+// 오늘의 미션 다섯 개: 알 조각과 요일 던전은 늘 있고, 공부 두 개와 놀이 한 개를 고른다
 function pickMissions(g, wrongs, needs) {
-  const study = [...subjectsOf(g), ...(g < 3 ? ['eng'] : []), 'solo', 'hard', ...(wrongs > 2 ? ['again'] : [])], fun = ['many', 'combo', 'up', 'boss', 'quest', 'tow'];
+  const study = [...subjectsOf(g), 'solo', 'hard', ...(wrongs > 2 ? ['again'] : [])], fun = ['many', 'combo', 'up', 'boss', 'quest', 'tow'];
   return ['egg', 'dun', ...(needs ? ['study'] : []), ...shuffle(study).slice(0, needs ? 1 : 2), ...shuffle(fun).slice(0, 1)];
 }

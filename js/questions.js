@@ -1,8 +1,8 @@
 // 문제를 고르는 곳. 문제은행(js/bank)과 그림 문제(pics.js)에서 난이도에 맞게 꺼냅니다.
 // 문제 모양: { id, s: 과목, t: 'mc'|'ox'|'num'|'ord', q: 문제, a: 정답, o: 보기, e: 풀이, tp: 주제, art?, en? }
 // 문제 글 속 {3/4} 는 화면에서 세로 분수로 보입니다. MATH는 '끝없는 수학 연습'에서 쓰는 자동 생성기입니다.
-const SUBJ = { kor: '국어', math: '수학', int: '통합교과', soc: '사회', sci: '과학', eng: '영어' };
-const subjectsOf = g => g < 3 ? ['kor', 'math', 'int'] : ['kor', 'math', 'soc', 'sci', 'eng'];
+const SUBJ = { kor: '국어', math: '수학', int: '통합교과', soc: '사회', sci: '과학', eng: '영어', gen: '상식' };
+const subjectsOf = g => g < 2 ? ['kor', 'math', 'int', 'eng'] : g < 3 ? ['kor', 'math', 'int', 'eng', 'gen'] : ['kor', 'math', 'soc', 'sci', 'eng', 'gen'];
 
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[R(0, a.length - 1)];
@@ -197,7 +197,7 @@ const TOPIC = { // 수학 유형(MATH 순서)의 이름. '더 공부할 것'에 
   6: '분수 ÷ 자연수,분수 ÷ 분수,소수 ÷ 자연수,소수 ÷ 소수,백분율만큼 구하기,비례식,원의 넓이,원주,직육면체의 부피,할인 계산,비율과 백분율,비례배분,정육면체의 겉넓이,각기둥,각뿔,간단한 비,시간과 거리'
 };
 const topicsOf = g => TOPIC[g].split(',');
-const LOW = { soc: 7, sci: 7, eng: 7 }, HIGH = { int: 6 };
+const LOW = { soc: 7, sci: 7, gen: 4 }, HIGH = { int: 6 };
 const clampLv = (s, l) => Math.min(HIGH[s] || 18, Math.max(LOW[s] || 1, l));
 const baseLv = (s, g) => clampLv(s, g * 3 - 2);
 const lvName = l => `${Math.ceil(l / 3)}학년 ${['기본', '응용', '심화'][(l - 1) % 3]}`;
@@ -244,7 +244,7 @@ function mixSet(g, n, seen, lvOf = s => baseLv(s, g), plus = 0, subs = subjectsO
   return ramp(shuffle(subs.flatMap(s => draw(s, lvOf(s) + plus, Math.ceil(n / subs.length), seen))).slice(0, n));
 }
 function dailySet(g, seen, lvOf = s => baseLv(s, g)) {
-  const plan = g < 3 ? { kor: 3, math: 4, int: 3 } : { kor: 2, math: 3, soc: 2, sci: 2, eng: 1 };
+  const plan = g < 2 ? { kor: 3, math: 3, int: 2, eng: 2 } : g < 3 ? { kor: 2, math: 3, int: 2, eng: 2, gen: 1 } : { kor: 2, math: 3, soc: 1, sci: 1, eng: 2, gen: 1 };
   return ramp(shuffle(Object.entries(plan).flatMap(([s, n]) => draw(s, lvOf(s), n, seen))));
 }
 

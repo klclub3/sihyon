@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#141d2b);--card:light-dark(#fff,#1f2b3d);--ink:light-dark(#2c2a45,#f3f6fb);--sub:light-dark(#636079,#b3bfd0);--line:light-dark(#dfe4ec,#3a4960);--soft:light-dark(#f1f5fa,#1a2636);
 --go:#1479d6;--go2:#0d59a3;--ok:light-dark(#2d8a1c,#8fe070);--okbg:light-dark(#dcf7cf,#1f4218);--no:light-dark(#c9302f,#ff9d98);--nobg:light-dark(#ffe1de,#54231f);--pick:light-dark(#dff0ff,#1d4166);--pickl:light-dark(#4aa5ee,#4aa5ee);
---kor:#ff6461;--kor2:#d63f40;--math:#2f9df0;--math2:#1a76be;--int:#ffb02e;--int2:#d98806;--soc:#17b3a2;--soc2:#0b8577;--sci:#62bd3a;--sci2:#43901f;--eng:#9a6bea;--eng2:#7446c6;
+--kor:#ff6461;--kor2:#d63f40;--math:#2f9df0;--math2:#1a76be;--int:#ffb02e;--int2:#d98806;--soc:#17b3a2;--soc2:#0b8577;--sci:#62bd3a;--sci2:#43901f;--eng:#9a6bea;--eng2:#7446c6;--gen:#ec5fa5;--gen2:#c23a80;
 --t:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -164,3 +164,5 @@ dialog{max-height:calc(100% - 32px);overflow-y:auto}.card{text-align:left}.card 
 .picq,.abc,.endless{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px}.picq{--b:#ffc531;--s:#d99a00;color:#3b2c00}.abc{--b:#0f8f7a;--s:#0a6b5b}.endless{--b:#1f6fc4;--s:#164f8d}.picq .pic{width:104px;margin:0;border:0;padding:4px;flex:none}.abc>b{white-space:nowrap;font:400 58px/1 var(--t)}.endless svg{width:74px;flex:none}
 .abcs.cur{border-color:#ffb800;background:color-mix(in srgb,#ffc531 14%,var(--card))}.abcs p b{display:block;font:400 21px var(--t)}.abcs span{font-weight:700;font-size:14px}.abcs .ok2{color:var(--ok);display:flex;align-items:center;gap:4px}.abcs .ok2 .i{width:18px;height:18px}.abcs .row{margin-top:10px}.abcs .btn{font-size:18px;min-height:48px;padding:4px}
 .abccard{text-align:center}.abccard h2{font:400 46px/1.2 var(--t);margin:6px 0}.abccard p{font-size:20px;font-weight:700}.abccard .pic{width:190px;border:0}.abccard .spk{margin:10px auto 0;display:grid;place-items:center}
+.today small{align-self:center;font-size:14px;font-weight:700;margin-right:4px}.bits{display:flex;justify-content:center;gap:6px}.bits i{width:44px}.bits svg{width:44px;display:block}.bits .new{animation:pop .6s .9s cubic-bezier(.3,1.6,.5,1) both}
+.today b,.today small{white-space:nowrap}.today i,.today svg{width:28px}.dex svg{overflow:visible}
