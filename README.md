@@ -46,6 +46,7 @@ npm install
 npm run check               # 문제 형식과 수학 정답
 npm run test:api            # 가족 코드 서버
 npm run test:family         # 휴대폰 두 대로 가족 코드 써 보기 (playwright 필요)
+node tests/arena.js   # 한 달 출석, 요일 던전, 도전탑
 node tests/export.js 폴더   # 문제 전체를 학년별 글 파일로 (검토용)
 node tests/sound.js         # 음악과 효과음을 소리로 만들어 크기 확인, 화면마다 곡이 바뀌는지 (playwright 필요)
 node tests/play.js          # 앱을 처음부터 끝까지 눌러 보기 (playwright 필요)
